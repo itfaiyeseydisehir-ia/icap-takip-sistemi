@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f1823">
 <title>Seydişehir İtfaiyesi - İcap Takip</title>
 <link rel="manifest" href="manifest.json">
@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 :root{
   --navy:#0f1823; --navy-2:#16222f; --navy-3:#1e2d3e;
@@ -755,6 +755,89 @@ textarea{min-height:76px;margin-bottom:12px;resize:vertical}
   resize:none !important;
 }
 
+/* 21.11.2026 - Son düzeltme: görev kartı etiketlerini ortak hatta ve tam merkeze al */
+.icap-kart.icap-yeni .hizli-btn{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.icap-kart.icap-yeni .hizli-btn img{
+  flex:0 0 auto;
+}
+.icap-kart.icap-yeni .hizli-btn span{
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  align-self:stretch !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:40px !important;
+  height:40px !important;
+  flex:0 0 40px !important;
+  margin:auto 0 0 !important;
+  padding:3px 5px !important;
+  text-align:center !important;
+  line-height:1.12 !important;
+  white-space:normal !important;
+  overflow-wrap:normal;
+}
+/* Açıklama alanı: tek satırlık, mevcut form işlevini koruyan giriş */
+.icap-kart.icap-yeni textarea{
+  height:58px !important;
+  min-height:58px !important;
+  max-height:58px !important;
+  padding:14px 16px !important;
+  line-height:28px !important;
+  resize:none !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  white-space:pre !important;
+}
+
+/* ============================================================
+   17.12.2026 - İYİLEŞTİRME KATMANI
+   Okunabilirlik, erişilebilirlik, bağlantı durumu, icap adımları,
+   bakiye ilerleme çubuğu ve yükleme iskeleti
+============================================================ */
+/* Küçük yazıları büyüt (okunabilirlik) */
+.ekip-rozet small{font-size:9px}
+.ekip-uye-rol{font-size:10.5px}
+.kpi-etiket,.tbl thead th,.adim-etiket,.nobet-etiket,.bakiye-hero-etiket{font-size:11px}
+@media(max-width:390px){.icap-yeni .durum-pil{font-size:10px}}
+/* Telefonda inputa dokununca sayfa yakınlaşmasın (iOS 16px altını büyütür) */
+@media(max-width:560px){.form-grup input,.form-grup select,.input,textarea,.modal input,.modal select{font-size:16px}}
+/* Klavye ile gezinirken odak görünsün */
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+/* İşlem sürerken buton */
+.btn[aria-busy="true"],button[aria-busy="true"]{opacity:.6;pointer-events:none}
+/* Bağlantı durumu şeridi */
+#baglantiSerit{display:none;position:sticky;top:64px;z-index:99;background:#9a0c23;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:8px 12px}
+#baglantiSerit.gorunur{display:block}
+/* İcap aşama göstergesi: Yolda → İstasyonda → Bitiş */
+.asama{display:flex;align-items:flex-start;margin:2px 0 14px;padding:0 4px}
+.asama-adim{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;text-align:center}
+.asama-adim::before{content:"";position:absolute;top:14px;left:-50%;width:100%;height:3px;background:rgba(255,255,255,.18);z-index:0}
+.asama-adim:first-child::before{display:none}
+.asama-adim.tamam::before,.asama-adim.simdi::before{background:#2ee59d}
+.asama-nokta{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;background:#2a3a4d;border:2px solid rgba(255,255,255,.25);color:#9fb0c3;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.asama-adim.tamam .asama-nokta{background:#17a673;border-color:#2ee59d;color:#fff}
+.asama-adim.simdi .asama-nokta{background:#fff;border-color:#2ee59d;color:#0e7a55;box-shadow:0 0 0 4px rgba(46,229,157,.25)}
+.asama-metin{font-size:11.5px;font-weight:700;color:#9fb0c3}
+.asama-adim.tamam .asama-metin,.asama-adim.simdi .asama-metin{color:#fff}
+/* Bakiye: sonraki 24 saatlik izne ilerleme */
+.ilerleme{margin-top:8px;height:10px;border-radius:999px;background:#f1dcae;overflow:hidden}
+.ilerleme>div{height:100%;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#d97706);transition:width .4s}
+.ilerleme-yazi{font-size:11.5px;color:#6b4708;font-weight:700;margin-top:4px}
+/* İlk yükleme iskeleti */
+.iskelet{border-radius:18px;background:linear-gradient(90deg,#e3e8ee 25%,#eef1f5 50%,#e3e8ee 75%);background-size:200% 100%;animation:iskelet 1.2s infinite}
+@keyframes iskelet{from{background-position:200% 0}to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.iskelet{animation:none}}
+/* Çentikli telefonlarda alt boşluk */
+.ana-icerik{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -820,6 +903,7 @@ textarea{min-height:76px;margin-bottom:12px;resize:vertical}
       <button type="button" class="btn btn-ghost-dark" onclick="cikisYap()">Çıkış</button>
     </div>
   </div>
+  <div id="baglantiSerit" role="status">⚠️ İnternet bağlantısı yok. Bağlantı gelince veriler otomatik yenilenecek.</div>
 
   <div class="ana-icerik">
     <div class="dashboard">
@@ -841,7 +925,7 @@ textarea{min-height:76px;margin-bottom:12px;resize:vertical}
         <!-- İCAP GRUBU: 1) İcap Görevi Başlatan Personel (ya da Yeni İcap Görevi)  2) Aktif icap panosu (büyük sayı + personel listesi) -->
         <div id="icapGrup" style="display:flex;flex-direction:column;gap:16px">
           <div id="icapBaslatanKart"></div>
-          <div id="icapGorevKart"></div>
+          <div id="icapGorevKart"><div class="iskelet" style="height:360px"></div><div class="iskelet" style="height:180px"></div></div>
 <!-- AKTİF İCAP PANOSU: yalnızca aktif icap varken görünür (en üstte, iki pano birleşik) -->
           <div id="aktifIcapPano" class="aktif-pano" style="display:none">
             <div class="kpi hero buyuk">
@@ -856,7 +940,7 @@ textarea{min-height:76px;margin-bottom:12px;resize:vertical}
         </div>
 
         <!-- HIZLI İŞLEMLER (rol bazlı butonlar) -->
-        <div id="hizliIslemler"></div>
+        <div id="hizliIslemler"><div class="iskelet" style="height:220px"></div></div>
 
         <!-- PANEL DEPOSU: İçerikler burada hazırlanır, Hızlı İşlemler butonlarına basınca pencerede açılır -->
         <div id="panelDeposu" style="display:none">
@@ -882,61 +966,15 @@ textarea{min-height:76px;margin-bottom:12px;resize:vertical}
     });
   }
 
-  // 4 Saniyelik Açılış Ekranı Kontrolü
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      const splash = document.getElementById('splash-screen');
-      if(splash) {
-        splash.classList.add('gizle'); // Yumuşak geçişle şeffaf yap
-        setTimeout(() => splash.remove(), 600); // Animasyon bitince tamamen sil
-      }
-    }, 4000); // 4000 ms = 4 saniye
-  });
+  // Açılış ekranı: acil durumda bekletmemek için kısa tutulur (en fazla 1,2 sn)
+  function splashKapat() {
+    const splash = document.getElementById('splash-screen');
+    if (!splash) return;
+    splash.classList.add('gizle');
+    setTimeout(() => splash.remove(), 500);
+  }
+  window.addEventListener('load', () => setTimeout(splashKapat, 1200));
+  setTimeout(splashKapat, 3000); // yavaş internette de takılı kalmasın
 </script>
 </body>
 </html>
-
-<style>
-/* 21.11.2026 - Son düzeltme: görev kartı etiketlerini ortak hatta ve tam merkeze al */
-.icap-kart.icap-yeni .hizli-btn{
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:stretch !important;
-  justify-content:flex-start !important;
-  box-sizing:border-box;
-  overflow:hidden;
-}
-.icap-kart.icap-yeni .hizli-btn img{
-  flex:0 0 auto;
-}
-.icap-kart.icap-yeni .hizli-btn span{
-  box-sizing:border-box !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  align-self:stretch !important;
-  width:100% !important;
-  min-width:0 !important;
-  min-height:40px !important;
-  height:40px !important;
-  flex:0 0 40px !important;
-  margin:auto 0 0 !important;
-  padding:3px 5px !important;
-  text-align:center !important;
-  line-height:1.12 !important;
-  white-space:normal !important;
-  overflow-wrap:normal;
-}
-/* Açıklama alanı: tek satırlık, mevcut form işlevini koruyan giriş */
-.icap-kart.icap-yeni textarea{
-  height:58px !important;
-  min-height:58px !important;
-  max-height:58px !important;
-  padding:14px 16px !important;
-  line-height:28px !important;
-  resize:none !important;
-  overflow-x:auto !important;
-  overflow-y:hidden !important;
-  white-space:pre !important;
-}
-</style>
