@@ -2,9 +2,29 @@
 // SEYDİŞEHİR İTFAİYESİ - İCAP TAKİP SİSTEMİ (Kurumsal Arayüz)
 // ============================================================
 
-const IKN_YANGIN = 'https://raw.githubusercontent.com/itfaiyeseydisehir-ia/icap-takip-sistemi/main/yangin.png';
-const IKN_KURTARMA = 'https://raw.githubusercontent.com/itfaiyeseydisehir-ia/icap-takip-sistemi/main/kask.png';
-const IKN_DIGER = 'https://raw.githubusercontent.com/itfaiyeseydisehir-ia/icap-takip-sistemi/main/dalgic.png';
+// Sürüm: 17.12.2026 iyileştirme paketi
+// İkonlar önce sitenin kendi klasöründen yüklenir (daha hızlı, GitHub raw sınırlarına takılmaz).
+// Dosya bulunamazsa otomatik olarak GitHub raw adresine, o da olmazsa emojiye düşer.
+const IKN_RAW = 'https://raw.githubusercontent.com/itfaiyeseydisehir-ia/icap-takip-sistemi/main/';
+const IKN_YANGIN = 'yangin.png';
+const IKN_KURTARMA = 'kask.png';
+const IKN_DIGER = 'dalgic.png';
+const mutlakUrl = yol => { try { return new URL(yol, location.href).href; } catch (e) { return IKN_RAW + yol; } };
+
+// Yönetici rolleri tek yerde
+const YONETICI_ROLLERI = ['vardiya_cavusu', 'grup_amiri', 'super_admin'];
+const yoneticiMi = rol => YONETICI_ROLLERI.includes(rol);
+
+// Çift dokunmayı engeller: aynı işlem bitmeden ikinci kez çalışmaz, butonu meşgul gösterir
+const _kilitler = new Set();
+async function tekSefer(anahtar, fn) {
+  if (_kilitler.has(anahtar)) return;
+  _kilitler.add(anahtar);
+  const btn = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
+  if (btn) btn.setAttribute('aria-busy', 'true');
+  try { return await fn(); }
+  finally { _kilitler.delete(anahtar); if (btn) btn.removeAttribute('aria-busy'); }
+}
 
 function ekranDegistir(id) {
   document.querySelectorAll('.ekran-orta, .ekran').forEach(e => e.classList.remove('aktif'));
@@ -153,8 +173,9 @@ function bakiyeDokumHtml(b, kadro, kompakt = false) {
         <div style="font-size:16px;font-weight:800;color:#1c5a37">${tamGun} tam gün (${tamGun * 24} saat)</div></div></div>` : ''}
       <div style="display:flex;align-items:center;gap:12px;background:#fff8ea;border:1px solid #f1dcae;border-radius:12px;padding:12px 14px">
         <div style="font-size:22px">⏳</div>
-        <div><div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#9a6a12">${tamGun > 0 ? 'SONRAKİ 24 SAATLİK İZNE KALAN İCAP' : '24 SAATLİK İZNE KALAN İCAP'}</div>
-        <div style="font-size:18px;font-weight:800;color:#6b4708">${dkYaz(sonrakiTamGunDk)}</div></div></div>
+        <div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#9a6a12">${tamGun > 0 ? 'SONRAKİ 24 SAATLİK İZNE KALAN İCAP' : '24 SAATLİK İZNE KALAN İCAP'}</div>
+        <div style="font-size:18px;font-weight:800;color:#6b4708">${dkYaz(sonrakiTamGunDk)}</div>
+        ${(() => { const oran = b.isci ? b.ilerleme : Math.max(0, Math.min(1, 1 - sonrakiTamGunDk / IZIN_GUN_DK)); return `<div class="ilerleme" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(oran * 100)}"><div style="width:${Math.round(oran * 100)}%"></div></div><div class="ilerleme-yazi">%${Math.round(oran * 100)} tamamlandı</div>`; })()}</div></div>
     </div>` : ''}
     <div style="margin-top:10px"><span class="rozet r-mavi">${MEMUR_DA_FORMUL ? 'İşçi / Memur' : kadroAd(kadro)}</span></div>
     ${aciklama(hesapMetin + `<br><br>İcap bakiyeleri <b>her yıl 1 Ocak'ta sıfırlanır</b>, bir sonraki yıla devretmez. (Şu an: ${bakiyeYili()} yılı bakiyesi)`)}${uyari}`;
@@ -164,8 +185,11 @@ function toast(msg, tip = 'hata') {
   const t = document.getElementById('toast');
   t.innerText = msg;
   t.style.background = tip === 'hata' ? '#9a0c23' : '#12805c';
+  t.setAttribute('role', 'status');
   t.classList.add('gorunur');
-  setTimeout(() => t.classList.remove('gorunur'), 3000);
+  clearTimeout(toast._z);
+  toast._z = setTimeout(() => t.classList.remove('gorunur'), msg.length > 70 ? 5000 : 3000);
+  if (tip !== 'hata' && navigator.vibrate) navigator.vibrate(20);
 }
 
 // ---------- LOG ----------
@@ -188,8 +212,9 @@ document.getElementById('girisForm').addEventListener('submit', async (e) => {
   const email = document.getElementById('girisEmail').value.trim().toLowerCase();
   const sifre = document.getElementById('girisSifre').value;
   document.getElementById('girisHata').innerText = 'Giriş yapılıyor...';
+  if (!sb) { document.getElementById('girisHata').innerText = 'Sistem yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'; return; }
   const { data, error } = await sb.auth.signInWithPassword({ email, password: sifre });
-  if (error) document.getElementById('girisHata').innerText = "Hatalı e-posta veya şifre!";
+  if (error) document.getElementById('girisHata').innerText = /fetch|network/i.test(error.message || '') ? 'Bağlantı hatası. İnternetinizi kontrol edin.' : (/rate|too many/i.test(error.message || '') ? 'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.' : 'Hatalı e-posta veya şifre!');
   else oturumBaslat(data.user);
 });
 
@@ -200,7 +225,7 @@ document.getElementById('kayitForm').addEventListener('submit', async (e) => {
   const hataEl = document.getElementById('kayitHata');
   hataEl.innerText = '';
   if (sifre.length !== 6 || isNaN(sifre)) return hataEl.innerText = "Şifre 6 haneli rakam olmalıdır.";
-  if (KARA_LISTE.includes(sifre)) return hataEl.innerText = "Bu şifre çok yaygın, başka bir 6 hane girin.";
+  if (KARA_LISTE.includes(sifre) || /^(\d)\1{5}$/.test(sifre) || '0123456789'.includes(sifre) || '9876543210'.includes(sifre)) return hataEl.innerText = "Bu şifre çok yaygın, başka bir 6 hane girin.";
 
   hataEl.innerText = 'Kontrol ediliyor...';
   const { data: personel } = await sb.from('personel').select('id, auth_user_id').ilike('email', email.replace(/[\\%_]/g, m => '\\' + m)).maybeSingle();
@@ -220,13 +245,21 @@ document.getElementById('kayitForm').addEventListener('submit', async (e) => {
     return hataEl.innerText = "Kayıt hatası: " + error.message;
   }
 
-  const { data: loginData } = await sb.auth.signInWithPassword({ email, password: sifre });
-  if (loginData) oturumBaslat(loginData.user);
+  const { data: loginData, error: loginHata } = await sb.auth.signInWithPassword({ email, password: sifre });
+  if (loginData?.user) oturumBaslat(loginData.user);
+  else hataEl.innerText = /confirm/i.test(loginHata?.message || '') ? "Kayıt alındı. E-postanıza gelen onay bağlantısına tıklayıp giriş yapın." : "Kayıt alındı ancak giriş yapılamadı. Giriş ekranından tekrar deneyin.";
 });
 
 // ---------- OTURUM ----------
+let _oturumAciliyor = false;
 async function oturumBaslat(user) {
-  const { data } = await sb.from('personel').select('*').eq('auth_user_id', user.id).single();
+  if (_oturumAciliyor || (mevcutPersonel && mevcutPersonel.auth_user_id === user.id)) return;
+  _oturumAciliyor = true;
+  try { await oturumBaslatIc(user); } finally { _oturumAciliyor = false; }
+}
+async function oturumBaslatIc(user) {
+  const { data, error } = await sb.from('personel').select('*').eq('auth_user_id', user.id).maybeSingle();
+  if (error && /fetch|network/i.test(error.message || '')) { document.getElementById('girisHata').innerText = 'Bağlantı hatası. İnternetinizi kontrol edin.'; return; }
   if (!data) { alert("Personel kaydınız bulunamadı!"); return cikisYap(); }
 
   mevcutPersonel = data;
@@ -245,9 +278,17 @@ async function oturumBaslat(user) {
 }
 
 async function cikisYap() {
-  if (realtimeKanal) await sb.removeChannel(realtimeKanal);
-  await sb.auth.signOut();
-  mevcutPersonel = null;
+  mevcutPersonel = null; // önce sıfırlanır: oturum kapanma olayı bu fonksiyonu tekrar tetiklemesin
+  try { if (realtimeKanal) await sb.removeChannel(realtimeKanal); } catch (e) {}
+  realtimeKanal = null;
+  try { await sb.auth.signOut(); } catch (e) {}
+  // Çıkışta eski kullanıcının sayaç/widget'ı çalışmaya devam etmesin, ekranda bilgisi kalmasın
+  ['icapBaslatanKart', 'icapGorevKart', 'aktifIcapListe', 'rolIcerik', 'kisiselBakiyeKart', 'logPenceresi', 'hizliIslemler'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
+  document.querySelectorAll('.modal').forEach(m => m.remove());
+  acikPanel = null;
+  widgetKapat();
+  const sf = document.getElementById('girisSifre'); if (sf) sf.value = '';
+  const gh = document.getElementById('girisHata'); if (gh) gh.innerText = '';
   document.title = 'Seydişehir İtfaiyesi - İcap Takip'; // Başlığı sıfırla
   ekranDegistir('ekranGiris');
 }
@@ -255,11 +296,36 @@ async function cikisYap() {
 function realtimeBaslat() {
   if (realtimeKanal) sb.removeChannel(realtimeKanal);
   realtimeKanal = sb.channel('icap-degisim')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'icap_gorevleri' }, () => panelYukle())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'hazir_icapcilar' }, () => panelYukle())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'log_kayitlari' }, () => panelYukle())
-    .subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'icap_gorevleri' }, () => panelYukleGecikmeli())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'hazir_icapcilar' }, () => panelYukleGecikmeli())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'icap_izin_talepleri' }, () => panelYukleGecikmeli())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'sistem_ayarlari' }, () => panelYukleGecikmeli())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'log_kayitlari' }, () => panelYukleGecikmeli(1500))
+    .subscribe(durum => { if (durum === 'SUBSCRIBED' && _kanalKoptu) { _kanalKoptu = false; panelYukleGecikmeli(); } if (durum === 'CHANNEL_ERROR' || durum === 'TIMED_OUT' || durum === 'CLOSED') _kanalKoptu = true; });
 }
+let _kanalKoptu = false;
+
+// Art arda gelen canlı değişiklikleri tek yenilemede toplar (bir işlemde 2-3 tablo değiştiği için)
+let _yukleZamanlayici = null;
+function panelYukleGecikmeli(ms = 400) {
+  clearTimeout(_yukleZamanlayici);
+  _yukleZamanlayici = setTimeout(() => panelYukle(), ms);
+}
+
+// Bağlantı durumu: internet gidince şerit göster, gelince verileri tazele
+function baglantiDurumu() {
+  const s = document.getElementById('baglantiSerit');
+  if (s) s.classList.toggle('gorunur', !navigator.onLine);
+}
+window.addEventListener('offline', baglantiDurumu);
+window.addEventListener('online', () => { baglantiDurumu(); if (mevcutPersonel) panelYukleGecikmeli(200); });
+
+// Uygulama uzun süre arka planda kaldıysa (telefon kilitliyken canlı bağlantı kopabilir) dönüşte verileri yenile
+let _gizlenmeAni = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { _gizlenmeAni = Date.now(); return; }
+  if (mevcutPersonel && _gizlenmeAni && Date.now() - _gizlenmeAni > 30000) panelYukleGecikmeli(100);
+});
 
 // ---------- İCAP AŞAMALARI: YOLDA → İSTASYONDA ----------
 // Personel "İcap Görevini Başlat"a basınca yola çıkar (yolda); istasyona varınca "İstasyondayım"a basar (aktif icap görevli).
@@ -288,20 +354,47 @@ function aktifSatirHtml(a, durum, sureGizle = false) {
 }
 
 // ---------- ANA PANEL ----------
+// Aynı anda tek yükleme çalışır; yükleme sürerken gelen istek, bitince bir kez daha çalıştırılır
+let _yukleniyor = false, _tekrarYukle = false;
 async function panelYukle() {
   if (!mevcutPersonel) return;
+  if (_yukleniyor) { _tekrarYukle = true; return; }
+  _yukleniyor = true;
+  try { await panelYukleIc(); }
+  catch (e) {
+    console.error('Panel yüklenemedi', e);
+    toast(navigator.onLine ? 'Veriler yüklenemedi, tekrar deneniyor...' : 'İnternet bağlantısı yok.');
+    if (navigator.onLine) panelYukleGecikmeli(5000);
+  } finally {
+    _yukleniyor = false;
+    if (_tekrarYukle) { _tekrarYukle = false; panelYukleGecikmeli(150); }
+  }
+}
+const _iptalEdilenEkipler = new Set();
 
-  const { data: aktifler } = await sb.from('icap_gorevleri').select('*, personel:personel_id(ad_soyad, rol)').eq('durum', 'aktif').order('baslama_zamani', { ascending: true });
+async function panelYukleIc() {
+  if (!mevcutPersonel) return;
+  const kid = mevcutPersonel.id;
+  // Birbirinden bağımsız sorgular paralel çalışır (eskiden sırayla 7-8 sorgu bekleniyordu)
+  const [rAktif, rAyar, rHazirRpc, rIcapGecmis, rBekleyen, rIzinGecmis, rLog] = await Promise.all([
+    sb.from('icap_gorevleri').select('*, personel:personel_id(ad_soyad, rol)').eq('durum', 'aktif').order('baslama_zamani', { ascending: true }),
+    sb.from('sistem_ayarlari').select('*').eq('id', 1).single(),
+    sb.rpc('hazir_icapci_listesi'),
+    sb.from('icap_gorevleri').select('*').eq('personel_id', kid).eq('durum', 'onaylandi').order('baslama_zamani', { ascending: false }),
+    sb.from('icap_gorevleri').select('*').eq('personel_id', kid).eq('durum', 'onay_bekliyor').order('baslama_zamani', { ascending: false }),
+    sb.from('icap_izin_talepleri').select('*').eq('personel_id', kid).eq('durum', 'onaylandi').order('izin_tarihi', { ascending: false }),
+    sb.from('log_kayitlari').select('*').order('ne_zaman', { ascending: false }).limit(10)
+  ]);
+  if (rAktif.error && /fetch|network/i.test(rAktif.error.message || '')) throw rAktif.error;
+  if (!mevcutPersonel) return; // yükleme sırasında çıkış yapıldıysa
+  const aktifler = rAktif.data;
   const kolonVar = varisKolonuVar(aktifler);
   const istasyondakiler = (aktifler || []).filter(a => istasyondaMi(a, kolonVar));
   document.getElementById('aktifIcapSayisi').innerText = istasyondakiler.length;
   const aktifPano = document.getElementById('aktifIcapPano');
   if (aktifPano) aktifPano.style.display = istasyondakiler.length > 0 ? 'flex' : 'none';
   
-  try {
-    const { data: ayarTaze } = await sb.from('sistem_ayarlari').select('*').eq('id', 1).single();
-    if (ayarTaze) sistemAyar = ayarTaze;
-  } catch (e) {}
+  if (rAyar.data) sistemAyar = rAyar.data;
   document.getElementById('kpiVardiya').innerText = (sistemAyar.aktif_vardiya || '–') + '. Vardiya';
   nobetCiz();
 
@@ -312,21 +405,20 @@ async function panelYukle() {
   document.getElementById('aktifIcapListe').innerHTML = aHtml;
 
   let hazirHam = null;
-  try {
-    const r = await sb.rpc('hazir_icapci_listesi');   // tüm personelin ekipleri adlarıyla görebilmesi için (SQL güncellemesi)
-    if (!r.error && Array.isArray(r.data)) hazirHam = r.data.map(h => ({ ...h, er: { ad_soyad: h.er_ad }, sofor: { ad_soyad: h.sofor_ad } }));
-  } catch (e) { hazirHam = null; }
+  // tüm personelin ekipleri adlarıyla görebilmesi için (SQL güncellemesi)
+  if (!rHazirRpc.error && Array.isArray(rHazirRpc.data)) hazirHam = rHazirRpc.data.map(h => ({ ...h, er: { ad_soyad: h.er_ad }, sofor: { ad_soyad: h.sofor_ad } }));
   if (!hazirHam) ({ data: hazirHam } = await sb.from('hazir_icapcilar').select('*, er:er_personel_id(ad_soyad), sofor:sofor_personel_id(ad_soyad)').eq('durum', 'aktif').gte('bitis_zamani', new Date().toISOString()));
 
   const hazirlar = (hazirHam || []).filter(h => h.vardiya !== sistemAyar.aktif_vardiya);
   const bayatlar = (hazirHam || []).filter(h => h.vardiya === sistemAyar.aktif_vardiya);
-  if (bayatlar.length > 0 && ['vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(mevcutPersonel.rol)) {
-    sb.from('hazir_icapcilar').update({ durum: 'iptal' }).in('id', bayatlar.map(b => b.id)).then(() => {});
+  // Nöbete giren vardiyanın eski ekibi iptal edilir (her yenilemede tekrar tekrar gönderilmez)
+  const yeniBayat = bayatlar.filter(b => !_iptalEdilenEkipler.has(b.id));
+  if (yeniBayat.length > 0 && yoneticiMi(mevcutPersonel.rol)) {
+    yeniBayat.forEach(b => _iptalEdilenEkipler.add(b.id));
+    sb.from('hazir_icapcilar').update({ durum: 'iptal' }).in('id', yeniBayat.map(b => b.id)).then(() => {});
   }
 
-  const { data: icapGecmis } = await sb.from('icap_gorevleri').select('*').eq('personel_id', mevcutPersonel.id).eq('durum', 'onaylandi').order('baslama_zamani', { ascending: false });
-  const { data: bekleyenIcaplarim } = await sb.from('icap_gorevleri').select('*').eq('personel_id', mevcutPersonel.id).eq('durum', 'onay_bekliyor').order('baslama_zamani', { ascending: false });
-  const { data: izinGecmis } = await sb.from('icap_izin_talepleri').select('*').eq('personel_id', mevcutPersonel.id).eq('durum', 'onaylandi').order('izin_tarihi', { ascending: false });
+  const icapGecmis = rIcapGecmis.data, bekleyenIcaplarim = rBekleyen.data, izinGecmis = rIzinGecmis.data;
 
   const bakiye = bakiyeHesapla(icapGecmis, izinGecmis, mevcutPersonel.kadro);
 
@@ -391,7 +483,7 @@ async function panelYukle() {
 
   let logHtml = '';
   try {
-    const { data: loglar, error: logHata } = await sb.from('log_kayitlari').select('*').order('ne_zaman', { ascending: false }).limit(10);
+    const { data: loglar, error: logHata } = rLog;
     if (logHata) { console.error('Log okunamadı:', logHata.message); logHtml = `<div class="bos">Loglar okunamadı: ${esc(logHata.message)}</div>`; }
     else if (loglar && loglar.length > 0) {
       loglar.forEach(l => {
@@ -435,7 +527,12 @@ async function rolIcerikCiz(aktifler, hazirlar) {
       const banner = kendiVardi
         ? `<div style="background:#e3f6ec;border:1px solid #9fd8b9;color:#17653f;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;text-align:center;margin-bottom:12px;line-height:1.4">✅ İstasyondasınız<br><span style="font-weight:600;font-size:13.5px">Aktif icap görevlisi olarak listelendiniz</span></div>`
         : `<div style="background:#fff3d6;border:1px solid #f1c453;color:#7a4b00;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;text-align:center;margin-bottom:12px;line-height:1.45"><span style="font-size:20px;vertical-align:-2px">🚗</span> İstasyona gidiyorsunuz<br><span style="font-weight:600;font-size:14px">Vardığınızda “İstasyondayım” butonuna basın</span></div>`;
-      kontrol = `<div class="zaman"${sayacStil} data-baslama="${esc(kendiAktif.baslama_zamani)}">00:00:00</div>
+      const asamaHtml = kolonVar ? `<div class="asama" aria-label="İcap aşaması">
+          <div class="asama-adim tamam"><div class="asama-nokta">✓</div><div class="asama-metin">Başladı<br>${esc(saatYaz(kendiAktif.baslama_zamani))}</div></div>
+          <div class="asama-adim ${kendiVardi ? 'tamam' : 'simdi'}"><div class="asama-nokta">${kendiVardi ? '✓' : '🚗'}</div><div class="asama-metin">${kendiVardi ? 'İstasyonda<br>' + esc(saatYaz(kendiAktif.istasyona_varis_zamani)) : 'Yolda'}</div></div>
+          <div class="asama-adim ${kendiVardi ? 'simdi' : ''}"><div class="asama-nokta">⏹</div><div class="asama-metin">Bitiş</div></div>
+        </div>` : '';
+      kontrol = `${asamaHtml}<div class="zaman"${sayacStil} data-baslama="${esc(kendiAktif.baslama_zamani)}">00:00:00</div>
         ${banner}
         ${kendiVardi || !kolonVar ? '' : `<button type="button" class="icap-baslat" onclick="istasyondayim('${kendiAktif.id}')" style="margin-bottom:10px">📍 İSTASYONDAYIM</button>`}
         <button type="button" class="icap-bitir" onclick="icapBitir('${kendiAktif.id}')">⏹ İCAP GÖREVİNİ BİTİR</button>
@@ -491,7 +588,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
       <div class="hizli-sec">
         ${hizliGorevler.map(h => `
           <button type="button" class="hizli-btn" data-metin="${h.metin}" ${!baslatabilir ? 'disabled' : ''} onclick="hizliAciklama(this)">
-            <img src="${h.resim}" alt="${h.metin}" onerror="this.style.display='none'; this.nextElementSibling.style.fontSize='36px'; this.nextElementSibling.innerText = '${h.emoji}';">
+            <img src="${h.resim}" alt="${h.metin}" loading="eager" onerror="if(!this.dataset.yedek){this.dataset.yedek=1;this.src=IKN_RAW+'${h.resim}';return;} this.style.display='none'; this.nextElementSibling.style.fontSize='36px'; this.nextElementSibling.innerText = '${h.emoji}';">
             <span>${h.metin === 'Arama Kurtarma' ? 'Arama<br>Kurtarma' : h.metin === 'Diğer Görevler' ? 'Diğer<br>Görevler' : h.metin}</span>
           </button>`).join('')}
       </div>
@@ -524,9 +621,8 @@ async function rolIcerikCiz(aktifler, hazirlar) {
   {
     // İcap Görevli Personel paneli: tüm personel görür (nöbetçi vardiya, çağrı yapılacak ekipleri bilmelidir).
     // Ekip seçme/düzenleme yalnızca nöbet dışı vardiyanın çavuşu ve yöneticilerdedir; diğerleri salt okunur görür.
-    const yoneticiMi = ['vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(rol);
     const nobetciCavus = rol === 'vardiya_cavusu' && mevcutPersonel.vardiya === sistemAyar.aktif_vardiya;
-    const salt = !yoneticiMi || nobetciCavus;
+    const salt = !yoneticiMi(rol) || nobetciCavus;
     // Herkes tüm nöbet dışı vardiyaların ekiplerini görür; değiştirme/ekleme çavuşta yalnızca kendi vardiyası için açılır
     const ilgiliHazirlar = [...(hazirlar || [])].sort((x, y) => x.vardiya - y.vardiya);
     let secilenlerHtml = '';
@@ -562,7 +658,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     </div>`;
   }
 
-  if (['vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(rol)) {
+  if (yoneticiMi(rol)) {
     let query = sb.from('icap_gorevleri').select('*, personel:personel_id(ad_soyad, rol, vardiya, kadro)').eq('durum', 'onay_bekliyor');
     if (rol === 'vardiya_cavusu') query = query.eq('vardiya', mevcutPersonel.vardiya);
     let { data: bekleyenler } = await query;
@@ -584,20 +680,28 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     } else { bHtml = '<div class="bos">Onay bekleyen icap yok.</div>'; }
     html += `<div class="kart" id="onayIcapKart">${baslikHtml('⏳', 'Onay Bekleyen İcaplar', bekleyenler && bekleyenler.length ? `<span class="rozet r-turuncu">${bekleyenler.length}</span>` : '')}${bHtml}</div>`;
 
-    let izinQuery = sb.from('icap_izin_talepleri').select('*, personel:personel_id(ad_soyad, vardiya, rol, kadro)').eq('durum', 'onay_bekliyor');
-    if (rol === 'vardiya_cavusu') izinQuery = izinQuery.eq('personel.vardiya', mevcutPersonel.vardiya).eq('eksi_bakiye_mi', false);
-    if (rol === 'grup_amiri' || rol === 'super_admin') izinQuery = izinQuery.or(`eksi_bakiye_mi.eq.true,personel.rol.in.(gunduz_85,gunduz_816)`);
-    
-    let { data: izinler } = await izinQuery;
-    izinler = (izinler || []).filter(b => b.personel);
+    // Yetki filtresi istemcide yapılır (gömülü tablo + "or" filtresi PostgREST'te güvenilir çalışmıyordu)
+    // Vardiya çavuşu: kendi vardiyasındaki Er/Şoför'ün eksi olmayan talepleri (kendi talebi ve diğer çavuşlar hariç)
+    // Grup Amiri / Süper Admin: eksi bakiyeli talepler + gündüz personeli + vardiya çavuşları + grup amirleri
+    let { data: izinler } = await sb.from('icap_izin_talepleri').select('*, personel:personel_id(ad_soyad, vardiya, rol, kadro)').eq('durum', 'onay_bekliyor').order('izin_tarihi', { ascending: true });
+    izinler = (izinler || []).filter(b => b.personel).filter(b => {
+      const pr = b.personel.rol;
+      if (rol === 'vardiya_cavusu') return String(b.personel.vardiya) === String(mevcutPersonel.vardiya) && !b.eksi_bakiye_mi && b.personel_id !== mevcutPersonel.id && !['vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(pr);
+      return b.eksi_bakiye_mi || ['gunduz_85', 'gunduz_816', 'vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(pr) || !b.personel.vardiya;
+    });
     let iHtml = '';
     
     if (izinler && izinler.length > 0) {
       bekleyenSayi += izinler.length;
+      // Her talep için bakiye ve çakışma verileri paralel getirilir (eskiden talep başına sırayla 3 sorgu)
+      const ekVeri = await Promise.all(izinler.map(b => Promise.all([
+        sb.from('icap_gorevleri').select('*').eq('personel_id', b.personel_id).eq('durum', 'onaylandi'),
+        sb.from('icap_izin_talepleri').select('*').eq('personel_id', b.personel_id).eq('durum', 'onaylandi'),
+        izinCakismalariGetir(b.personel_id, b.personel.vardiya, b.izin_tarihi, b.talep_edilen_dakika, b.id)
+      ])));
       
-      for (const b of izinler) {
-        const { data: pIcaps } = await sb.from('icap_gorevleri').select('*').eq('personel_id', b.personel_id).eq('durum', 'onaylandi');
-        const { data: pIzins } = await sb.from('icap_izin_talepleri').select('*').eq('personel_id', b.personel_id).eq('durum', 'onaylandi');
+      for (const [sira, b] of izinler.entries()) {
+        const [{ data: pIcaps }, { data: pIzins }, cakisanlar] = ekVeri[sira];
         const pBakiye = bakiyeHesapla(pIcaps, pIzins, b.personel.kadro, yilOf(b.izin_tarihi));
         
         const isciMi = izinGunluk(b.personel.kadro);
@@ -605,7 +709,6 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         const sonraMetin = dkYaz(pBakiye.kalanDk - b.talep_edilen_dakika);
         const sonraEksi = (pBakiye.kalanDk - b.talep_edilen_dakika) < 0;
         const mevcutMetin = dkYaz(pBakiye.kalanDk);
-        const cakisanlar = await izinCakismalariGetir(b.personel_id, b.personel.vardiya, b.izin_tarihi, b.talep_edilen_dakika, b.id);
         const pazarOnay = pazarKurali(b.personel.kadro) ? pazarGunleri(b.izin_tarihi, b.talep_edilen_dakika) : [];
         const pazarHtml = pazarOnay.length ? `<div class="izin-cakisma" style="margin:10px 0 0;background:#fde7ea;color:#9a0c23;border-color:#f4c7cc">🚫 <b>Pazar günü:</b> İşçi personelin izin günleri Pazar gününü kapsıyor (${pazarOnay.map(tarihTR).join(', ')}).</div>` : '';
         const cakismaHtml = cakisanlar.length ? `<div class="izin-cakisma" style="margin:10px 0 0">⚠️ <b>Çakışma:</b> Aynı vardiyadan başka personel de bu tarihlerde izinli/izin talebinde.<br>${cakismaSatirlari(cakisanlar)}</div>` : '';
@@ -711,7 +814,7 @@ function panelYenile() {
 function hizliIslemleriCiz(rol, bekleyenSayi) {
   const kutu = document.getElementById('hizliIslemler');
   if (!kutu) return;
-  const yonetici = ['vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(rol);
+  const yonetici = yoneticiMi(rol);
   const tuslar = [];
   const ekle = (renk, ikon, metin, onclick, sayac = 0) => tuslar.push({ renk, ikon, metin, onclick, sayac });
 
@@ -881,7 +984,7 @@ async function widgetBildirimGuncelle(sureStr, zorla = false) {
     const secenek = {
       body: `Geçen süre: ${sureStr}  ·  Başlama: ${saatYaz(widget.baslama)}\nSeydişehir İtfaiyesi İcap Takip`,
       tag: 'icap-aktif', renotify: false, silent: true, requireInteraction: true,
-      icon: IKN_YANGIN, badge: widgetRozetUrl(), timestamp: new Date(widget.baslama).getTime()
+      icon: mutlakUrl(IKN_YANGIN), badge: widgetRozetUrl(), timestamp: new Date(widget.baslama).getTime()
     };
     const baslik = 'İcap Görevi Devam Ediyor';
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
@@ -914,7 +1017,7 @@ function widgetGuncelle(sn, sureStr) {
       if (!widget.aktif || !navigator.mediaSession.metadata) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: `İcap Görevi: ${sureStr}`, artist: mevcutPersonel?.ad_soyad || 'İtfaiye Personeli',
-          album: 'Seydişehir İtfaiyesi', artwork: [{ src: IKN_YANGIN, sizes: '192x192', type: 'image/png' }]
+          album: 'Seydişehir İtfaiyesi', artwork: [{ src: mutlakUrl(IKN_YANGIN), sizes: '192x192', type: 'image/png' }]
         });
         // Kullanıcı "duraklat"a basarsa ses durur; icap süresince çalmaya devam etmesi için geri başlat
         navigator.mediaSession.setActionHandler('pause', () => widgetSesBaslat());
@@ -963,17 +1066,24 @@ document.addEventListener('pointerdown', () => { if (widget.aktif && (!widget.au
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sayacGuncelle(); });
 
 // ---------- İŞLEMLER ----------
-async function icapBaslat() {
+function icapBaslat() {
   // Ses ve bildirim izni kullanıcı dokunuşu sırasında istenmelidir: butona basılır basılmaz başlat
   widgetSesBaslat(); widgetBildirimIzni();
-  const aciklama = document.getElementById('gorevAciklama').value;
-  const { error } = await sb.from('icap_gorevleri').insert([{ personel_id: mevcutPersonel.id, vardiya: mevcutPersonel.vardiya, gorev_aciklamasi: aciklama, durum: 'aktif' }]);
-  if (error) { widgetKapat(); toast("Hata: " + error.message); }
-  else { toast("İcap başlatıldı", "basari"); widget.sonBildirim = 0; await logEkle("İcap Başlattı", aciklama); panelYukle(); }
+  return tekSefer('icapBaslat', async () => {
+    const aciklama = (document.getElementById('gorevAciklama')?.value || '').trim();
+    // Çift dokunma / iki cihazdan aynı anda başlatma: zaten aktif icabınız varsa yenisi açılmaz
+    const { data: acik } = await sb.from('icap_gorevleri').select('id').eq('personel_id', mevcutPersonel.id).eq('durum', 'aktif').limit(1);
+    if (acik && acik.length) { toast("Zaten devam eden bir icap göreviniz var."); return panelYukle(); }
+    // baslama_zamani gönderilmez: veritabanı kendi saatini (now()) yazar, telefon saati yanlış olsa da süre doğru olur
+    const { error } = await sb.from('icap_gorevleri').insert([{ personel_id: mevcutPersonel.id, vardiya: mevcutPersonel.vardiya, gorev_aciklamasi: aciklama, durum: 'aktif' }]);
+    if (error) { widgetKapat(); toast("Hata: " + error.message); }
+    else { toast("İcap başlatıldı", "basari"); widget.sonBildirim = 0; await logEkle("İcap Başlattı", aciklama); panelYukle(); }
+  });
 }
 
-async function istasyondayim(id) {
-  const { error } = await sb.from('icap_gorevleri').update({ istasyona_varis_zamani: new Date().toISOString() }).eq('id', id);
+function istasyondayim(id) { return tekSefer('istasyon' + id, () => istasyondayimIc(id)); }
+async function istasyondayimIc(id) {
+  const { error } = await sb.from('icap_gorevleri').update({ istasyona_varis_zamani: new Date().toISOString() }).eq('id', id).eq('durum', 'aktif');
   if (error) {
     if (['42703', 'PGRST204'].includes(error.code) || /istasyona_varis/.test(error.message || '')) return toast("Veritabanı güncellemesi gerekli (SQL dosyası çalıştırılmalı).");
     return toast("Hata: " + error.message);
@@ -983,17 +1093,24 @@ async function istasyondayim(id) {
   panelYukle();
 }
 
-async function icapBitir(id, manuelBitis = null) {
+function icapBitir(id, manuelBitis = null) {
   if (!manuelBitis && !confirm("İcap görevini bitirmek istiyor musunuz?")) return;
+  return tekSefer('bitir' + id, () => icapBitirIc(id, manuelBitis));
+}
+async function icapBitirIc(id, manuelBitis) {
   const bitisAn = manuelBitis || new Date();
-  const { data } = await sb.from('icap_gorevleri').select('baslama_zamani').eq('id', id).single();
+  const { data, error: okuHata } = await sb.from('icap_gorevleri').select('baslama_zamani, durum').eq('id', id).single();
+  if (okuHata || !data) return toast("İcap kaydı okunamadı. Bağlantınızı kontrol edin.");
+  if (data.durum !== 'aktif') { toast("Bu icap zaten bitirilmiş."); return panelYukle(); }
   const dk = Math.floor((bitisAn - new Date(data.baslama_zamani)) / 60000);
   if (dk <= 0) return toast("Bitiş zamanı başlama zamanından sonra olmalı.");
+  // Bitirmeyi unutma ihtimaline karşı uzun süreli icaplarda ek onay
+  if (dk > 24 * 60 && !confirm(`Bu icap ${dkYaz(dk)} sürmüş görünüyor.\n\nBitirmeyi unuttuysanız "İptal"e basıp "Bitiş Saatini Manuel Gir" bölümünden gerçek bitiş saatini seçin.\n\nBu süreyle bitirilsin mi?`)) return;
   // Er/Şoför icabını vardiya çavuşu, Vardiya Çavuşu icabını Grup Amiri onaylar; yalnız Grup Amiri/Süper Admin kendi icabı otomatik onaylanır
   const otomatikOnay = ['grup_amiri', 'super_admin'].includes(mevcutPersonel.rol);
   const guncelle = { bitis_zamani: bitisAn.toISOString(), toplam_dakika: dk, durum: otomatikOnay ? 'onaylandi' : 'onay_bekliyor', onaylayan_id: otomatikOnay ? mevcutPersonel.id : null, onay_zamani: otomatikOnay ? new Date().toISOString() : null };
   
-  let { error } = await sb.from('icap_gorevleri').update(guncelle).eq('id', id);
+  let { error } = await sb.from('icap_gorevleri').update(guncelle).eq('id', id).eq('durum', 'aktif');
   if (error) toast("Hata: " + error.message);
   else { 
     toast("İcap bitirildi", "basari"); 
@@ -1003,25 +1120,32 @@ async function icapBitir(id, manuelBitis = null) {
   }
 }
 
-async function onayla(id, tip) {
+function onayla(id, tip) { return tekSefer('onay' + id, () => onaylaIc(id, tip)); }
+async function onaylaIc(id, tip) {
   const tablo = tip === 'icap' ? 'icap_gorevleri' : 'icap_izin_talepleri';
   const guncelle = { durum: 'onaylandi', onaylayan_id: mevcutPersonel.id, onay_zamani: new Date().toISOString() };
   
-  let { error } = await sb.from(tablo).update(guncelle).eq('id', id);
+  // Yalnızca hâlâ bekleyen kayıt güncellenir: iki amir aynı anda basarsa çift işlem olmaz
+  let { data: guncellenen, error } = await sb.from(tablo).update(guncelle).eq('id', id).eq('durum', 'onay_bekliyor').select('id');
   if (error) return toast("Onaylanamadı: " + error.message);
+  if (Array.isArray(guncellenen) && guncellenen.length === 0) { toast("Bu kayıt başka bir yetkili tarafından zaten işlenmiş."); return panelYukle(); }
   
   toast("Onaylandı", "basari");
   await logEkle(tip === 'icap' ? "İcap Onayladı" : "İzin Onayladı");
   panelYukle();
 }
 
-async function reddet(id, tip) {
-  const tablo = tip === 'icap' ? 'icap_gorevleri' : 'icap_izin_talepleri';
-  const sebep = prompt("Red sebebi:");
+function reddet(id, tip) {
+  const sebep = prompt("Red sebebi (personel bu açıklamayı görür):");
   if (sebep === null) return;
-  
-  const { error } = await sb.from(tablo).update({ durum: 'reddedildi', onaylayan_id: mevcutPersonel.id, red_sebebi: sebep }).eq('id', id);
+  if (!sebep.trim()) return toast("Lütfen red sebebini yazın.");
+  return tekSefer('red' + id, () => reddetIc(id, tip, sebep.trim()));
+}
+async function reddetIc(id, tip, sebep) {
+  const tablo = tip === 'icap' ? 'icap_gorevleri' : 'icap_izin_talepleri';
+  const { data: guncellenen, error } = await sb.from(tablo).update({ durum: 'reddedildi', onaylayan_id: mevcutPersonel.id, red_sebebi: sebep }).eq('id', id).eq('durum', 'onay_bekliyor').select('id');
   if (error) return toast("Reddedilemedi: " + error.message);
+  if (Array.isArray(guncellenen) && guncellenen.length === 0) { toast("Bu kayıt başka bir yetkili tarafından zaten işlenmiş."); return panelYukle(); }
 
   toast("Reddedildi");
   await logEkle(tip === 'icap' ? "İcap Reddetti" : "İzin Reddetti", sebep);
@@ -1089,7 +1213,8 @@ function manuelOzetGuncelle() {
   el.innerText = `Toplam süre: ${dkYaz(dk)}`;
 }
 
-async function icapManuelKaydet() {
+function icapManuelKaydet() { return tekSefer('manuelKaydet', icapManuelKaydetIc); }
+async function icapManuelKaydetIc() {
   const b = tarihSaatOku('mnGunB', 'mnSaatB'), s = tarihSaatOku('mnGunS', 'mnSaatS');
   if (!b || !s) return toast("Başlama ve bitiş saatini seçin.");
   const dk = Math.round((s - b) / 60000);
@@ -1317,7 +1442,11 @@ async function cizelgeListeAc() {
     <button type="button" class="btn btn-link" onclick="document.getElementById('cizelgeModal').remove()">Kapat</button></div></div>`);
 }
 
-async function izinModalAc() {
+function izinModalAc() {
+  if (document.getElementById('izinModal')) return;
+  return tekSefer('izinModal', izinModalAcIc);
+}
+async function izinModalAcIc() {
   const kid = mevcutPersonel.id;
   const [{ data: icaps }, { data: izins }, { data: bekleyen }] = await Promise.all([
     sb.from('icap_gorevleri').select('*').eq('personel_id', kid).eq('durum', 'onaylandi'),
@@ -1362,13 +1491,14 @@ async function izinModalAc() {
     <div class="uyari" style="margin-bottom:12px; background:#e8f0fa; color:var(--blue); border-color:#cfe0f3;">
       ℹ️ <span>Talebiniz yetkili amire onay için iletilecektir.</span>
     </div>
-    <div class="form-grup"><label>Tarih</label><input type="date" id="izinTarih" value="${new Date().toISOString().split('T')[0]}" min="${bakiyeYili()}-01-01" max="${bakiyeYili()}-12-31" onchange="izinHesapGuncelle()"></div>
+    <div class="form-grup"><label>Tarih</label><input type="date" id="izinTarih" value="${yerelTarih(new Date())}" min="${bakiyeYili()}-01-01" max="${bakiyeYili()}-12-31" onchange="izinHesapGuncelle()"></div>
     <div class="izin-cakisma" id="izinPazar" style="display:none;background:#fde7ea;color:#9a0c23;border-color:#f4c7cc"></div>
     <div class="izin-cakisma" id="izinCakisma" style="display:none"></div>
     <div class="form-grup"><label>Açıklama</label><input type="text" id="izinAciklama" placeholder="İzin Açıklaması?"></div>
     <button type="button" class="btn btn-mor" onclick="izinTalepEt()">✓ Talebi Gönder</button>
     <button type="button" class="btn btn-link" onclick="document.getElementById('izinModal').remove()">İptal</button>
   </div></div>`;
+  if (document.getElementById('izinModal')) return;
   document.body.insertAdjacentHTML('beforeend', html);
   izinHesapGuncelle();
 }
@@ -1501,7 +1631,8 @@ window.izinHesapGuncelle = function() {
   izinIcapSecimGoster();
 };
 
-async function izinTalepEt() {
+function izinTalepEt() { return tekSefer('izinTalep', izinTalepEtIc); }
+async function izinTalepEtIc() {
   const isci = izinGunluk(mevcutPersonel.kadro);
   const toplamDk = izinTalepDakika();
   if (toplamDk <= 0) return toast(isci ? "En az 1 gün girin." : "Geçerli süre girin.");
@@ -1626,7 +1757,8 @@ async function hazirPersonelleriGetir() {
     </div>`;
 }
 
-async function hazirKaydet() {
+function hazirKaydet() { return tekSefer('hazirKaydet', hazirKaydetIc); }
+async function hazirKaydetIc() {
   const vardiya = parseInt(document.getElementById('secVardiya').value);
   const erId = document.getElementById('secEr')?.value;
   const soforId = document.getElementById('secSofor')?.value;
@@ -1835,8 +1967,9 @@ function filtrelePersonelListesi(secim) {
   tbody.innerHTML = rows;
 }
 
-async function personelEkle() {
-  const ad = document.getElementById('addAd').value;
+function personelEkle() { return tekSefer('personelEkle', personelEkleIc); }
+async function personelEkleIc() {
+  const ad = (document.getElementById('addAd').value || '').trim().replace(/\s+/g, ' ');
   const email = (document.getElementById('addEmail').value || '').trim().toLowerCase();
   const rol = document.getElementById('addRol').value;
   const nitelik = document.getElementById('addNitelik').value;
@@ -1844,6 +1977,8 @@ async function personelEkle() {
   const kadro = document.getElementById('addKadro').value;
   
   if (!ad || !email) return toast("Lütfen tüm alanları doldurun.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Geçerli bir e-posta adresi girin.");
+  if ((window._adminPersonelListesi || []).some(p => (p.email || '').toLowerCase() === email)) return toast("Bu e-posta ile kayıtlı personel zaten var.");
   
   const { error } = await sb.from('personel').insert([{ 
     ad_soyad: ad, 
@@ -1927,10 +2062,12 @@ async function personelSicilKaydet(id, deger) {
 }
 
 async function personelSil(id) {
-  if (!confirm("Bu personeli silmek istediğinize emin misiniz?")) return;
+  const p = (window._adminPersonelListesi || []).find(x => x.id === id);
+  if (mevcutPersonel && mevcutPersonel.id === id) return toast("Kendi hesabınızı silemezsiniz.");
+  if (!confirm(`${p?.ad_soyad || 'Bu personel'} silinsin mi?\n\nDikkat: Geçmiş icap ve izin kayıtları olan personeli silmek raporları etkileyebilir.`)) return;
   const { error } = await sb.from('personel').delete().eq('id', id);
-  if (error) toast("Hata: " + error.message);
-  else { toast("Personel silindi.", "basari"); adminTab('personel'); }
+  if (error) toast(/foreign key|violates/i.test(error.message || '') ? "Bu personelin geçmiş kayıtları olduğu için silinemiyor." : "Hata: " + error.message);
+  else { toast("Personel silindi.", "basari"); await logEkle("Personel Sildi", p?.ad_soyad || ''); adminTab('personel'); }
 }
 
 async function ayarKaydet() {
@@ -2179,7 +2316,7 @@ async function sonYedegiIndir() {
   const a = document.createElement('a');
   a.href = url; a.download = `${data.dosya_adi}.json`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 15000); // mobilde indirme başlamadan adres silinmesin
   toast("Yedek dosyası indirildi.", "basari");
 }
 
@@ -2202,26 +2339,23 @@ async function yedekGeriYukleIslem(event) {
       const icerik = JSON.parse(e.target.result);
       if (!icerik.personel || !icerik.icap_gorevleri) throw new Error("Geçersiz yedek dosyası formatı!");
 
-      toast("Personeller yükleniyor...", "basari");
-      await sb.from('personel').upsert(icerik.personel, { onConflict: 'id' });
+      // Her tablo sırayla yüklenir; hata olursa "başarılı" denmez, hangi tabloda sorun olduğu gösterilir
+      const yukle = async (etiket, tablo, veri, ayar) => {
+        if (!Array.isArray(veri) || !veri.length) return;
+        toast(`${etiket} yükleniyor...`, "basari");
+        for (let i = 0; i < veri.length; i += 500) {
+          const { error } = await sb.from(tablo).upsert(veri.slice(i, i + 500), ayar);
+          if (error) throw new Error(`${etiket}: ${error.message}`);
+        }
+      };
+      await yukle("Personeller", 'personel', icerik.personel, { onConflict: 'id' });
+      await yukle("İcap kayıtları", 'icap_gorevleri', icerik.icap_gorevleri, { onConflict: 'id' });
+      await yukle("İzin talepleri", 'icap_izin_talepleri', icerik.izin_talepleri, { onConflict: 'id' });
+      await yukle("İcapçılar", 'hazir_icapcilar', icerik.hazir_icapcilar, { onConflict: 'id' });
+      try { await yukle("Sistem hareketleri", 'log_kayitlari', icerik.log_kayitlari, { onConflict: 'id', ignoreDuplicates: true }); }
+      catch (logErr) { console.warn("Loglar yüklenemedi:", logErr.message); }
 
-      toast("İcap kayıtları yükleniyor...", "basari");
-      await sb.from('icap_gorevleri').upsert(icerik.icap_gorevleri, { onConflict: 'id' });
-
-      if (icerik.izin_talepleri) {
-        toast("İzin talepleri yükleniyor...", "basari");
-        await sb.from('icap_izin_talepleri').upsert(icerik.izin_talepleri, { onConflict: 'id' });
-      }
-      if (icerik.hazir_icapcilar) {
-        toast("İcapçılar yükleniyor...", "basari");
-        await sb.from('hazir_icapcilar').upsert(icerik.hazir_icapcilar, { onConflict: 'id' });
-      }
-      if (icerik.log_kayitlari) {
-        toast("Sistem hareketleri yükleniyor...", "basari");
-        try { await sb.from('log_kayitlari').insert(icerik.log_kayitlari); }
-        catch (logErr) { console.warn("Bazı loglar zaten mevcut olduğu için atlandı."); }
-      }
-
+      await logEkle("Yedek Geri Yükledi", file.name);
       toast("Sistem başarıyla geri yüklendi!", "basari");
       setTimeout(() => window.location.reload(), 2000);
     } catch (err) {
@@ -2234,4 +2368,11 @@ async function yedekGeriYukleIslem(event) {
 }
 
 // Sayfa açılışında oturum kontrolü
-if (sb) { sb.auth.getSession().then(({ data: { session } }) => { if (session) sb.auth.getSession().then(({ data: { session } }) => { if (session) oturumBaslat(session.user); }); }); }
+if (sb) {
+  sb.auth.getSession().then(({ data: { session } }) => { if (session) oturumBaslat(session.user); });
+  // Oturum süresi dolarsa / başka sekmede çıkış yapılırsa giriş ekranına dön
+  sb.auth.onAuthStateChange((olay) => { if (olay === 'SIGNED_OUT' && mevcutPersonel) cikisYap(); });
+} else {
+  document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('girisHata'); if (h) h.innerText = 'Sistem yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'; });
+}
+baglantiDurumu();
