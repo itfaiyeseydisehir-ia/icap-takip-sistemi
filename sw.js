@@ -1,51 +1,20 @@
-// ============================================================
-// SEYDİŞEHİR İTFAİYESİ - SERVICE WORKER (Hızlı Açılış / Akıllı Önbellek)
-// ============================================================
-
-const CACHE_NAME = 'icap-takip-v1';
-
-self.addEventListener('install', (e) => {
-  self.skipWaiting(); // Yeni Service Worker'ı hemen devreye al
-});
-
-self.addEventListener('activate', (e) => {
-  // Eski sürümlerden kalan önbellekleri temizle
-  e.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  
-  // Sadece kendi sitemizin dosyalarını önbelleğe al (Supabase API isteklerine dokunma)
-  if (!e.request.url.startsWith(self.location.origin)) return;
-  
-  e.respondWith(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.match(e.request).then((cachedResponse) => {
-        // Arka planda internetten en güncel dosyayı çekmeye çalış
-        const fetchPromise = fetch(e.request).then((networkResponse) => {
-          // Gelen yeni dosyayı önbelleğe kaydet
-          cache.put(e.request, networkResponse.clone());
-          return networkResponse;
-        }).catch(() => {
-          // İnternet yoksa önbellekteki eskisini kullan
-          return cachedResponse;
-        });
-        
-        // Eğer dosya önbellekte varsa ANINDA onu göster (Sıfır gecikme, zıplama biter)
-        // Yoksa ağdan indirilmesini bekle
-        return cachedResponse || fetchPromise;
-      });
-    })
-  );
+const CACHE_NAME = 'icap-takip-v20261218-2';
+self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const key of await caches.keys()) if (key.startsWith('icap-takip-') && key !== CACHE_NAME) await caches.delete(key);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(req, {cache:'no-cache'});
+      if (response.ok && response.type === 'basic') { try { await cache.put(req, response.clone()); } catch (_) {} }
+      return response;
+    } catch (_) {
+      return (await cache.match(req)) || new Response('Bağlantı yok', {status:503});
+    }
+  })());
 });
