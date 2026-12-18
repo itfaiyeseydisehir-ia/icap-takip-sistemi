@@ -838,6 +838,21 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 @media(prefers-reduced-motion:reduce){.iskelet{animation:none}}
 /* Çentikli telefonlarda alt boşluk */
 .ana-icerik{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+
+/* Canlı icap özeti (herkes görür) */
+.icap-ozet{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:14px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.icap-ozet:empty{display:none}
+.ozet-ust{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.ozet-baslik{font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569}
+.ozet-canli{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#64748b;font-weight:600}
+.ozet-sayilar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ozet-kutu{border-radius:14px;padding:10px 6px;text-align:center;background:#f1f5f9;border:1px solid #e2e8f0}
+.ozet-sayi{font-size:28px;font-weight:900;line-height:1.1;color:#334155}
+.ozet-etiket{font-size:12px;font-weight:700;color:#475569;margin-top:2px}
+.ozet-kutu.yol.var{background:#fff3d6;border-color:#f1c453}.ozet-kutu.yol.var .ozet-sayi{color:#9a5b00}
+.ozet-kutu.ist.var{background:#e3f6ec;border-color:#9fd8b9}.ozet-kutu.ist.var .ozet-sayi{color:#17653f}
+.ozet-kutu.top{background:#0f172a;border-color:#0f172a}.ozet-kutu.top .ozet-sayi{color:#fff}.ozet-kutu.top .ozet-etiket{color:#cbd5e1}
+#toast{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -924,6 +939,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
         <!-- İCAP GRUBU: 1) İcap Görevi Başlatan Personel (ya da Yeni İcap Görevi)  2) Aktif icap panosu (büyük sayı + personel listesi) -->
         <div id="icapGrup" style="display:flex;flex-direction:column;gap:16px">
+          <div id="icapOzet" class="icap-ozet"></div>
           <div id="icapBaslatanKart"></div>
           <div id="icapGorevKart"><div class="iskelet" style="height:360px"></div><div class="iskelet" style="height:180px"></div></div>
 <!-- AKTİF İCAP PANOSU: yalnızca aktif icap varken görünür (en üstte, iki pano birleşik) -->
