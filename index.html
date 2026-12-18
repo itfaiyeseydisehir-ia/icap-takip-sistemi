@@ -885,6 +885,32 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
  .aktif-gorev .manuel-kutu{margin-top:8px}
 }
 
+
+/* 18.12.2026 – kompakt mobil görev düzeni */
+#icapOzet .ozet-sayilar{grid-template-columns:1fr;gap:4px}
+#icapOzet .ozet-kutu.ist{grid-row:auto}
+#icapOzet .ozet-kutu.yol{grid-column:1/-1;grid-row:1}
+#icapOzet .ozet-kutu.yol .ozet-etiket{color:#946000}
+#icapOzet{position:sticky;top:64px;z-index:90;padding:6px 8px}
+#icapOzet .ozet-ust{margin-bottom:4px}
+.icap-kart.icap-yeni{padding:12px}
+.icap-yeni .icap-ust{margin-bottom:9px;gap:8px}
+.icap-yeni .icap-ikon{width:38px;height:38px}
+.icap-yeni .icap-alt{font-size:11px;line-height:1.25}
+.icap-yeni .adim-etiket{margin:3px 2px 5px}
+.icap-yeni .hizli-sec{gap:7px;margin-bottom:8px}
+.icap-kart.icap-yeni .hizli-btn{min-height:0;padding:3px 0 0;border-radius:12px}
+.icap-kart.icap-yeni .hizli-btn img{width:42px;height:42px;margin:2px auto 3px}
+.icap-kart.icap-yeni .hizli-btn span{height:30px!important;min-height:30px!important;flex-basis:30px!important;font-size:11px}
+.icap-kart.icap-yeni textarea{height:40px!important;min-height:40px!important;max-height:none!important;padding:8px 10px!important;line-height:22px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;overflow-x:hidden!important;overflow-y:auto!important;resize:vertical!important;margin-bottom:8px}
+.icap-yeni .icap-baslat{min-height:44px;padding:10px 8px;font-size:15px}
+.aktif-gorev .varis-oncelik{min-height:44px;margin-bottom:7px!important}
+@media(max-width:560px){
+.nobet-seridi{padding:5px 8px 5px 12px}.nobet-ikon{width:30px;height:30px}.nobet-deger{font-size:16px}.nobet-tarih{font-size:10px}
+.aktif-gorev .aktif-satir{padding:7px;gap:8px}.aktif-gorev .aktif-avatar{width:32px;height:32px}.aktif-gorev .aktif-liste{gap:5px;margin-bottom:6px!important}
+.aktif-gorev .asama{margin:2px 0 5px}.aktif-gorev .asama-adim{gap:3px}.aktif-gorev .zaman{font-size:32px;margin:3px 0 6px}
+}
+
 </style>
 </head>
 <body>
@@ -997,12 +1023,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=20261218-2"></script>
 <script>
   // PWA Service Worker Kaydı (PWABuilder için gerekli)
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').then(registration => {
+      navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(registration => {
+        registration.update().catch(() => {});
         console.log('ServiceWorker kaydı başarılı:', registration.scope);
       }).catch(error => {
         console.log('ServiceWorker kaydı başarısız:', error);
