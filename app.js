@@ -184,11 +184,11 @@ function bakiyeDokumHtml(b, kadro, kompakt = false) {
 function toast(msg, tip = 'hata') {
   const t = document.getElementById('toast');
   t.innerText = msg;
-  t.style.background = tip === 'hata' ? '#9a0c23' : '#12805c';
+  t.style.background = tip === 'hata' ? '#9a0c23' : (tip === 'bilgi' ? '#1d4ed8' : '#12805c');
   t.setAttribute('role', 'status');
   t.classList.add('gorunur');
   clearTimeout(toast._z);
-  toast._z = setTimeout(() => t.classList.remove('gorunur'), msg.length > 70 ? 5000 : 3000);
+  toast._z = setTimeout(() => t.classList.remove('gorunur'), tip === 'bilgi' ? 6000 : (msg.length > 70 ? 5000 : 3000));
   if (tip !== 'hata' && navigator.vibrate) navigator.vibrate(20);
 }
 
@@ -294,6 +294,7 @@ async function cikisYap() {
   ['icapBaslatanKart', 'icapGorevKart', 'aktifIcapListe', 'rolIcerik', 'kisiselBakiyeKart', 'logPenceresi', 'hizliIslemler'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
   document.querySelectorAll('.modal').forEach(m => m.remove());
   acikPanel = null;
+  _oncekiAktif = null;
   widgetKapat();
   const sf = document.getElementById('girisSifre'); if (sf) sf.value = '';
   const gh = document.getElementById('girisHata'); if (gh) gh.innerText = '';
@@ -318,6 +319,59 @@ let _yukleZamanlayici = null;
 function panelYukleGecikmeli(ms = 400) {
   clearTimeout(_yukleZamanlayici);
   _yukleZamanlayici = setTimeout(() => panelYukle(), ms);
+}
+
+// Canlı bağlantı kopsa bile (telefon uykuya geçti, şebeke değişti) ekran en geç 60 sn'de bir tazelenir
+let _sonYukleme = 0;
+setInterval(() => {
+  if (mevcutPersonel && !document.hidden && navigator.onLine && Date.now() - _sonYukleme > 60000) panelYukle();
+}, 15000);
+
+// ---------- DİĞER PERSONELİN İCAP HAREKETLERİNİ HABER VER ----------
+// Önceki ve yeni aktif icap listesi karşılaştırılır: kim başlattı, kim istasyona vardı, kim bitirdi
+let _oncekiAktif = null;
+function icapDegisimBildir(aktifler, kolonVar) {
+  const simdi = new Map((aktifler || []).map(a => [a.id, {
+    pid: a.personel_id, ad: a.personel?.ad_soyad || 'Bir personel',
+    gorev: (a.gorev_aciklamasi || '').slice(0, 40), ist: istasyondaMi(a, kolonVar)
+  }]));
+  const onceki = _oncekiAktif;
+  _oncekiAktif = simdi;
+  if (!onceki || !mevcutPersonel) return; // ilk yüklemede bildirim yok
+  const ben = mevcutPersonel.id, olaylar = [];
+  simdi.forEach((k, id) => {
+    if (k.pid === ben) return;
+    const o = onceki.get(id);
+    if (!o) olaylar.push(`🚨 ${k.ad} icap başlattı${k.gorev ? ' (' + k.gorev + ')' : ''}${k.ist ? '' : ' · Yolda'}`);
+    else if (!o.ist && k.ist) olaylar.push(`📍 ${k.ad} istasyona vardı`);
+  });
+  onceki.forEach((o, id) => { if (o.pid !== ben && !simdi.has(id)) olaylar.push(`⏹ ${o.ad} icabı bitirdi`); });
+  if (!olaylar.length) return;
+  const metin = olaylar.slice(0, 4).join('\n') + (olaylar.length > 4 ? `\n+${olaylar.length - 4} hareket daha` : '');
+  toast(metin, 'bilgi');
+  if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+  // Uygulama arka plandaysa ve bildirim izni verilmişse telefon bildirimi de gönder
+  if (document.hidden && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+    navigator.serviceWorker.ready.then(r => r.showNotification('İcap Hareketi', {
+      body: metin, tag: 'icap-hareket', renotify: true, icon: mutlakUrl('icon-512.png?v=3')
+    })).catch(() => {});
+  }
+}
+
+// Herkesin göreceği canlı özet: kaç kişi yolda, kaç kişi istasyonda
+function icapOzetCiz(aktifler, kolonVar) {
+  const el = document.getElementById('icapOzet');
+  if (!el) return;
+  const liste = aktifler || [];
+  const ist = liste.filter(a => istasyondaMi(a, kolonVar)).length;
+  const yol = liste.length - ist;
+  const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  el.innerHTML = `<div class="ozet-ust"><span class="ozet-baslik">CANLI İCAP DURUMU</span><span class="ozet-canli"><span class="canli"></span>Güncellendi ${saat}</span></div>
+    <div class="ozet-sayilar">
+      <div class="ozet-kutu yol${yol ? ' var' : ''}"><div class="ozet-sayi">${yol}</div><div class="ozet-etiket">🚗 Yolda</div></div>
+      <div class="ozet-kutu ist${ist ? ' var' : ''}"><div class="ozet-sayi">${ist}</div><div class="ozet-etiket">📍 İstasyonda</div></div>
+      <div class="ozet-kutu top"><div class="ozet-sayi">${liste.length}</div><div class="ozet-etiket">Toplam İcapta</div></div>
+    </div>`;
 }
 
 // Bağlantı durumu: internet gidince şerit göster, gelince verileri tazele
@@ -398,6 +452,7 @@ async function panelYukleIc() {
   const aktifler = rAktif.data;
   const kolonVar = varisKolonuVar(aktifler);
   const istasyondakiler = (aktifler || []).filter(a => istasyondaMi(a, kolonVar));
+  if (!rAktif.error) { _sonYukleme = Date.now(); icapOzetCiz(aktifler, kolonVar); icapDegisimBildir(aktifler, kolonVar); }
   document.getElementById('aktifIcapSayisi').innerText = istasyondakiler.length;
   const aktifPano = document.getElementById('aktifIcapPano');
   if (aktifPano) aktifPano.style.display = istasyondakiler.length > 0 ? 'flex' : 'none';
