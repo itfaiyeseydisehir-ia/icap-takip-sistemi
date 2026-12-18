@@ -228,9 +228,17 @@ document.getElementById('kayitForm').addEventListener('submit', async (e) => {
   if (KARA_LISTE.includes(sifre) || /^(\d)\1{5}$/.test(sifre) || '0123456789'.includes(sifre) || '9876543210'.includes(sifre)) return hataEl.innerText = "Bu şifre çok yaygın, başka bir 6 hane girin.";
 
   hataEl.innerText = 'Kontrol ediliyor...';
-  const { data: personel } = await sb.from('personel').select('id, auth_user_id').ilike('email', email.replace(/[\\%_]/g, m => '\\' + m)).maybeSingle();
-  if (!personel) return hataEl.innerText = "Bu e-posta sistemde kayıtlı değil. Yöneticinize başvurun.";
-  if (personel.auth_user_id) return hataEl.innerText = "Bu hesap zaten oluşturulmuş.";
+  // Giriş yapmamış kişi personel listesini okuyamaz; yalnızca bu e-postanın durumunu soran güvenli fonksiyon kullanılır
+  let durum = null;
+  const { data: kd, error: kdHata } = await sb.rpc('kayit_durumu', { p_email: email });
+  if (!kdHata) durum = kd;
+  else {
+    // Güvenlik SQL'i henüz çalıştırılmadıysa eski yöntem
+    const { data: personel } = await sb.from('personel').select('id, auth_user_id').ilike('email', email.replace(/[\\%_]/g, m => '\\' + m)).maybeSingle();
+    durum = !personel ? 'yok' : (personel.auth_user_id ? 'bagli' : 'uygun');
+  }
+  if (durum === 'yok') return hataEl.innerText = "Bu e-posta sistemde kayıtlı değil. Yöneticinize başvurun.";
+  if (durum === 'bagli') return hataEl.innerText = "Bu hesap zaten oluşturulmuş.";
 
   const { error } = await sb.auth.signUp({ email, password: sifre });
   if (error) {
