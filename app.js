@@ -291,7 +291,7 @@ async function cikisYap() {
   realtimeKanal = null;
   try { await sb.auth.signOut(); } catch (e) {}
   // Çıkışta eski kullanıcının sayaç/widget'ı çalışmaya devam etmesin, ekranda bilgisi kalmasın
-  ['icapBaslatanKart', 'icapGorevKart', 'aktifIcapListe', 'rolIcerik', 'kisiselBakiyeKart', 'logPenceresi', 'hizliIslemler'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
+  ['icapBaslatanKart', 'icapGorevKart', 'aktifIcapListe', 'rolIcerik', 'kisiselBakiyeKart', 'logPenceresi', 'hizliIslemler', 'icapOzet'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
   document.querySelectorAll('.modal').forEach(m => m.remove());
   acikPanel = null;
   _oncekiAktif = null;
@@ -369,7 +369,7 @@ function icapOzetCiz(aktifler, kolonVar) {
   el.innerHTML = `<div class="ozet-ust"><span class="ozet-baslik">CANLI İCAP DURUMU</span><span class="ozet-canli"><span class="canli"></span>Güncellendi ${saat}</span></div>
     <div class="ozet-sayilar">
       <div class="ozet-kutu yol${yol ? ' var' : ''}"><div class="ozet-sayi">${yol}</div><div class="ozet-etiket">🚗 Yolda</div></div>
-      <div class="ozet-kutu ist${ist ? ' var' : ''}"><div class="ozet-sayi">${ist}</div><div class="ozet-etiket">📍 İstasyonda</div></div>
+      <div class="ozet-kutu ist${ist ? ' var' : ''}"><div class="ozet-sayi" id="aktifIcapSayisi">${ist}</div><div class="ozet-etiket">İstasyondaki Aktif İcapçı Kişi Sayısı</div></div>
       <div class="ozet-kutu top"><div class="ozet-sayi">${liste.length}</div><div class="ozet-etiket">Toplam İcapta</div></div>
     </div>`;
 }
@@ -453,7 +453,7 @@ async function panelYukleIc() {
   const kolonVar = varisKolonuVar(aktifler);
   const istasyondakiler = (aktifler || []).filter(a => istasyondaMi(a, kolonVar));
   if (!rAktif.error) { _sonYukleme = Date.now(); icapOzetCiz(aktifler, kolonVar); icapDegisimBildir(aktifler, kolonVar); }
-  document.getElementById('aktifIcapSayisi').innerText = istasyondakiler.length;
+  // İstasyon sayısı canlı özet içinde, yalnızca başarılı sorguda güncellenir.
   const aktifPano = document.getElementById('aktifIcapPano');
   if (aktifPano) aktifPano.style.display = istasyondakiler.length > 0 ? 'flex' : 'none';
   
@@ -1140,7 +1140,7 @@ function icapBaslat() {
     // baslama_zamani gönderilmez: veritabanı kendi saatini (now()) yazar, telefon saati yanlış olsa da süre doğru olur
     const { error } = await sb.from('icap_gorevleri').insert([{ personel_id: mevcutPersonel.id, vardiya: mevcutPersonel.vardiya, gorev_aciklamasi: aciklama, durum: 'aktif' }]);
     if (error) { widgetKapat(); toast("Hata: " + error.message); }
-    else { toast("İcap başlatıldı", "basari"); widget.sonBildirim = 0; await logEkle("İcap Başlattı", aciklama); panelYukle(); }
+    else { toast("İcap başlatıldı", "basari"); widget.sonBildirim = 0; await logEkle("İcap Başlattı", aciklama); await panelYukle(); window.scrollTo(0, 0); }
   });
 }
 
