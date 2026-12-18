@@ -368,9 +368,8 @@ function icapOzetCiz(aktifler, kolonVar) {
   const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   el.innerHTML = `<div class="ozet-ust"><span class="ozet-baslik">CANLI İCAP DURUMU</span><span class="ozet-canli"><span class="canli"></span>Güncellendi ${saat}</span></div>
     <div class="ozet-sayilar">
-      <div class="ozet-kutu yol${yol ? ' var' : ''}"><div class="ozet-sayi">${yol}</div><div class="ozet-etiket">🚗 Yolda</div></div>
+      ${yol ? `<div class="ozet-kutu yol var"><div class="ozet-sayi">${yol}</div><div class="ozet-etiket">🚗 Yolda</div></div>` : ''}
       <div class="ozet-kutu ist${ist ? ' var' : ''}"><div class="ozet-sayi" id="aktifIcapSayisi">${ist}</div><div class="ozet-etiket">İstasyondaki Aktif İcapçı Kişi Sayısı</div></div>
-      <div class="ozet-kutu top"><div class="ozet-sayi">${liste.length}</div><div class="ozet-etiket">Toplam İcapta</div></div>
     </div>`;
 }
 
@@ -597,7 +596,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         </div>` : '';
       kontrol = `${asamaHtml}<div class="zaman"${sayacStil} data-baslama="${esc(kendiAktif.baslama_zamani)}">00:00:00</div>
         ${banner}
-        ${kendiVardi || !kolonVar ? '' : `<button type="button" class="icap-baslat" onclick="istasyondayim('${kendiAktif.id}')" style="margin-bottom:10px">📍 İSTASYONDAYIM</button>`}
+        
         <button type="button" class="icap-bitir" onclick="icapBitir('${kendiAktif.id}')">⏹ İCAP GÖREVİNİ BİTİR</button>
         <details class="manuel-kutu" id="mbDetay">
           <summary><span class="manuel-simge">🕒</span><span class="manuel-baslik">Bitiş Saatini Manuel Gir</span><span class="manuel-ok">⌄</span></summary>
@@ -619,6 +618,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     baslatanHtml = `<div class="icap-kart aktif-gorev">
       <div class="icap-ust"><div class="icap-ikon yesil"><span class="canli"></span></div>
         <div><div class="icap-baslik">${baslik}</div><div class="icap-alt">${alt}</div></div></div>
+      ${!kendiAktif || kendiVardi || !kolonVar ? '' : `<button type="button" class="icap-baslat varis-oncelik" onclick="istasyondayim('${kendiAktif.id}')" style="margin-bottom:10px">📍 İSTASYONDAYIM</button>`}
       ${kendiRows ? `<div class="aktif-liste" style="margin:4px 0 12px;color:#0f172a">${kendiRows}</div>` : ''}
       ${kontrol}
     </div>`;
@@ -656,7 +656,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
           </button>`).join('')}
       </div>
       <div class="adim-etiket">AÇIKLAMA</div>
-      <textarea id="gorevAciklama" rows="2" placeholder="Açıklama (isteğe bağlı) — örn: Mahalle, adres..." ${!baslatabilir ? 'disabled' : ''}></textarea>
+      <textarea id="gorevAciklama" rows="2" placeholder="Açıklama (isteğe bağlı)" ${!baslatabilir ? 'disabled' : ''}></textarea>
       <button type="button" class="icap-baslat" onclick="icapBaslat()" ${!baslatabilir ? 'disabled' : ''}>▶ İCAP GÖREVİNİ BAŞLAT</button>
       <details class="manuel-kutu" id="mnDetay">
         <summary><span class="manuel-simge">🕒</span><span class="manuel-baslik">Manuel İcap Girişi</span><span class="manuel-ok">⌄</span></summary>
