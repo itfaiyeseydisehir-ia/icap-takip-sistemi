@@ -853,6 +853,38 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .ozet-kutu.ist.var{background:#e3f6ec;border-color:#9fd8b9}.ozet-kutu.ist.var .ozet-sayi{color:#17653f}
 .ozet-kutu.top{background:#0f172a;border-color:#0f172a}.ozet-kutu.top .ozet-sayi{color:#fff}.ozet-kutu.top .ozet-etiket{color:#cbd5e1}
 #toast{white-space:pre-line}
+
+/* 18.12.2026 – kompakt canlı durum */
+#ekranUygulama .ana-icerik{padding:8px 10px calc(16px + env(safe-area-inset-bottom))}
+#ekranUygulama .dashboard,#ekranUygulama .dashboard>.col,#icapGorevKart{gap:8px}
+#icapBaslatanKart:empty,#icapGorevKart:empty{display:none}
+#icapOzet{padding:9px 10px;border-radius:13px;background:#fff;border:1px solid #dce5ec;box-shadow:var(--shadow)}
+#icapOzet:empty{display:none}
+#icapOzet .ozet-ust{margin-bottom:6px;gap:4px;flex-wrap:nowrap}
+#icapOzet .ozet-baslik{font-size:11px;letter-spacing:.03em;color:#243548}
+#icapOzet .ozet-canli{font-size:10px;white-space:nowrap;gap:3px}
+#icapOzet .ozet-canli .canli{width:6px;height:6px;margin:0;background:#12805c}
+#icapOzet .ozet-sayilar{grid-template-columns:1fr 1fr;gap:5px}
+#icapOzet .ozet-kutu{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 9px;border-radius:8px;text-align:left}
+#icapOzet .ozet-kutu.ist{grid-column:1/-1;grid-row:1;background:#e6f5ef;border-color:#b9dfcf;color:#17653f}
+#icapOzet .ozet-kutu.ist .ozet-etiket{color:#17653f;font-size:12px}
+#icapOzet .ozet-kutu.ist .ozet-sayi{font-size:25px;color:#17653f}
+#icapOzet .ozet-sayi{font-size:19px;order:2;font-variant-numeric:tabular-nums}
+#icapOzet .ozet-etiket{font-size:11px;margin:0;line-height:1.2}
+#aktifIcapPano .kart{border-radius:13px;border-top:2px solid #17a673;padding:9px 10px}
+@media(max-width:560px){
+ #icapOzet{position:sticky;top:64px;z-index:90}
+ #baglantiSerit.gorunur + .ana-icerik #icapOzet{position:static}
+ .nobet-seridi{padding:7px 10px 7px 14px;border-radius:13px}
+ .icap-kart.aktif-gorev{padding:12px;border-radius:14px}
+ .aktif-gorev .icap-ust{margin-bottom:7px;gap:8px}
+ .aktif-gorev .icap-ikon{width:34px;height:34px}
+ .aktif-gorev .asama{margin-bottom:7px}
+ .aktif-gorev .zaman{margin:4px 0 8px;font-size:36px}
+ .aktif-gorev .icap-baslat,.aktif-gorev .icap-bitir{padding:13px 8px;font-size:15px}
+ .aktif-gorev .manuel-kutu{margin-top:8px}
+}
+
 </style>
 </head>
 <body>
@@ -924,6 +956,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     <div class="dashboard">
       <div class="col">
         
+        <div id="icapOzet" class="icap-ozet"></div>
         <!-- NÖBETÇİ EKİP -->
         <div class="nobet-seridi">
           <div class="nobet-sol">
@@ -938,16 +971,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
         </div>
 
         <!-- İCAP GRUBU: 1) İcap Görevi Başlatan Personel (ya da Yeni İcap Görevi)  2) Aktif icap panosu (büyük sayı + personel listesi) -->
-        <div id="icapGrup" style="display:flex;flex-direction:column;gap:16px">
-          <div id="icapOzet" class="icap-ozet"></div>
+        <div id="icapGrup" style="display:flex;flex-direction:column;gap:8px">
           <div id="icapBaslatanKart"></div>
           <div id="icapGorevKart"><div class="iskelet" style="height:360px"></div><div class="iskelet" style="height:180px"></div></div>
 <!-- AKTİF İCAP PANOSU: yalnızca aktif icap varken görünür (en üstte, iki pano birleşik) -->
           <div id="aktifIcapPano" class="aktif-pano" style="display:none">
-            <div class="kpi hero buyuk">
-              <div class="kpi-etiket"><span class="canli"></span>İstasyondaki Aktif İcapçı Kişi Sayısı</div>
-              <div class="kpi-deger" id="aktifIcapSayisi">0</div>
-            </div>
             <div class="kart">
               <div class="kart-baslik"><div class="kart-baslik-simge">🟢</div>Aktif İcap Görevindeki Personel</div>
               <div id="aktifIcapListe"></div>
