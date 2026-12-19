@@ -911,6 +911,92 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .aktif-gorev .asama{margin:2px 0 5px}.aktif-gorev .asama-adim{gap:3px}.aktif-gorev .zaman{font-size:32px;margin:3px 0 6px}
 }
 
+
+/* 19.12.2026 – Canlı İcap Durumu / kompakt eş boyutlu görev butonları */
+#icapOzet{
+  padding:7px 8px;
+  border-radius:15px;
+  border:1px solid #dbe5e8;
+  background:linear-gradient(145deg,#ffffff,#f6fafb);
+  box-shadow:0 3px 12px rgba(15,24,35,.08);
+}
+#icapOzet .ozet-ust{margin-bottom:5px;gap:5px;flex-wrap:nowrap}
+#icapOzet .ozet-baslik{
+  display:flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:800;letter-spacing:.015em;color:#1c3542;
+  white-space:nowrap;
+}
+#icapOzet .ozet-baslik::before{
+  content:"";width:3px;height:13px;flex:0 0 3px;
+  border-radius:4px;background:#12805c;
+}
+#icapOzet .ozet-canli{
+  padding:3px 5px;border-radius:999px;
+  font-size:9.5px;font-weight:700;color:#346354;
+  background:#edf6f2;white-space:nowrap;
+}
+#icapOzet .ozet-canli .canli{
+  width:7px;height:7px;margin-right:1px;flex-shrink:0;background:#19a678;
+}
+#icapOzet .ozet-sayilar{grid-template-columns:minmax(0,1fr);gap:4px}
+#icapOzet .ozet-kutu{
+  min-width:0;min-height:38px;padding:4px 5px 4px 10px;
+  border-radius:10px;gap:8px;
+}
+#icapOzet .ozet-kutu.ist{
+  background:linear-gradient(110deg,#e4f6ed 0%,#f1faf5 100%);
+  border:1px solid #b8dec9;border-left:3px solid #129365;
+}
+#icapOzet .ozet-kutu.ist .ozet-etiket{
+  font-size:12px;font-weight:800;color:#145c45;line-height:1.22;
+}
+#icapOzet .ozet-kutu.ist .ozet-sayi{
+  flex:0 0 auto;min-width:38px;padding:3px 8px;
+  font-size:23px;line-height:1.1;color:#ffffff;text-align:center;
+  border-radius:8px;background:linear-gradient(145deg,#13996c,#087551);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+}
+#icapOzet .ozet-kutu.yol{
+  background:linear-gradient(110deg,#fff2d6,#fffaf0);
+  border:1px solid #efce89;border-left:3px solid #db9a25;min-height:32px;
+}
+#icapOzet .ozet-kutu.yol .ozet-etiket{color:#805400;font-size:12px}
+#icapOzet .ozet-kutu.yol .ozet-sayi{
+  flex:0 0 auto;min-width:38px;padding:2px 8px;
+  border-radius:8px;text-align:center;background:#f7dfac;color:#805000;
+}
+@media(max-width:340px){
+  #icapOzet .ozet-baslik{font-size:10px;letter-spacing:0}
+  #icapOzet .ozet-canli{font-size:9px;padding:2px 4px}
+  #icapOzet .ozet-kutu.ist .ozet-etiket{font-size:11px}
+}
+/* Yeşil başlat ve turuncu manuel giriş: tam olarak aynı ölçüler. */
+.icap-yeni .icap-baslat,.icap-yeni #mnDetay>summary{
+  width:100%;height:44px;min-height:44px;
+  padding:0 12px;border-radius:14px;box-sizing:border-box;
+  border:1.5px solid rgba(255,255,255,.65);
+  font-size:15px;font-weight:900;line-height:1.2;
+  display:flex;align-items:center;justify-content:center;
+}
+.icap-yeni #mnDetay{
+  margin-top:7px;padding:0;border:0;background:transparent;
+  border-radius:14px;box-shadow:none;overflow:hidden;
+}
+.icap-yeni #mnDetay>summary{gap:7px;position:relative;padding-inline:30px}
+.icap-yeni #mnDetay .manuel-simge{
+  width:24px;height:24px;flex:0 0 24px;min-width:24px;
+  font-size:15px;border-radius:7px;padding:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.icap-yeni #mnDetay .manuel-baslik{
+  flex:0 1 auto;font-size:15px;text-align:center;line-height:1.2;white-space:nowrap;
+}
+.icap-yeni #mnDetay .manuel-ok{position:absolute;right:10px;font-size:18px}
+.icap-yeni #mnDetay[open]>summary{border-radius:14px 14px 6px 6px}
+@media(max-width:340px){
+  .icap-yeni .icap-baslat,.icap-yeni #mnDetay>summary,.icap-yeni #mnDetay .manuel-baslik{font-size:13px}
+}
+
 </style>
 </head>
 <body>
