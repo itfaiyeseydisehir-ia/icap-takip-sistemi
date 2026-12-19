@@ -7,6 +7,7 @@
 <title>Seydişehir İtfaiyesi - İcap Takip</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" as="image" href="icon-512.png?v=3" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,17 +36,18 @@ button{-webkit-appearance:none;border:none;cursor:pointer}
 #splash-screen {
   position: fixed; inset: 0; background-color: #ffffff; z-index: 99999;
   display: flex; align-items: center; justify-content: center;
-  transition: opacity 0.4s ease-in-out;
+  overflow: hidden;
 }
 #splash-screen img {
-  width: 75vw; max-width: 400px; height: auto;
-  animation: logoParlama 2s infinite alternate;
+  display: block;
+  width: min(84vw, 70vh, 420px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  animation: none;
+  transform: none;
+  transition: none;
 }
-@keyframes logoParlama {
-  from { transform: scale(1); }
-  to { transform: scale(1.05); }
-}
-#splash-screen.gizle { opacity: 0; pointer-events: none; }
 
 /* ---------- GİRİŞ ---------- */
 .auth{width:100%;display:flex;min-height:100vh}
@@ -1003,7 +1005,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
 <!-- AÇILIŞ EKRANI -->
 <div id="splash-screen">
-  <img src="icon-512.png?v=3" alt="Seydişehir İtfaiyesi">
+  <img src="icon-512.png?v=3" alt="Seydişehir İtfaiyesi" width="512" height="512" fetchpriority="high" loading="eager">
 </div>
 
 <div id="toast"></div>
@@ -1123,14 +1125,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     });
   }
 
-  // Açılış ekranı: acil durumda bekletmemek için kısa tutulur (en fazla 1,2 sn)
+  // Açılış: tek sabit logo, animasyon ve kademeli geçiş yok.
   function splashKapat() {
-    const splash = document.getElementById('splash-screen');
-    if (!splash) return;
-    splash.classList.add('gizle');
-    setTimeout(() => splash.remove(), 500);
+    document.getElementById('splash-screen')?.remove();
   }
-  window.addEventListener('load', () => setTimeout(splashKapat, 1200));
+  window.addEventListener('load', () => setTimeout(splashKapat, 800), { once: true });
   setTimeout(splashKapat, 3000); // yavaş internette de takılı kalmasın
 </script>
 </body>
