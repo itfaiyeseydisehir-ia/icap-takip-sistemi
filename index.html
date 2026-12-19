@@ -11,7 +11,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 :root{
   --navy:#0f1823; --navy-2:#16222f; --navy-3:#1e2d3e;
@@ -1007,6 +1006,42 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 <div id="splash-screen">
   <img src="icon-512.png?v=3" alt="Seydişehir İtfaiyesi" width="512" height="512" fetchpriority="high" loading="eager">
 </div>
+<script>
+  // Tek sabit açılış; 3 saniye logo gerçekten görüntülendikten sonra başlar.
+  (() => {
+    const splash = document.getElementById('splash-screen');
+    const logo = splash.querySelector('img');
+    let sayacBasladi = false;
+    let gosterimTamam = false;
+    let uygulamaHazir = document.readyState !== 'loading';
+    const kapat = () => {
+      if (gosterimTamam && uygulamaHazir) splash.remove();
+    };
+    const hazir = () => { uygulamaHazir = true; kapat(); };
+    document.addEventListener('DOMContentLoaded', hazir, { once: true });
+
+    function gosterimBaslat(basarili) {
+      if (sayacBasladi) return;
+      sayacBasladi = true;
+      if (!basarili) { gosterimTamam = true; kapat(); return; }
+      // İki kare bekle: süre ilk boyamadan önce işlemeye başlamasın.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        setTimeout(() => {
+          gosterimTamam = true;
+          kapat();
+        }, 3000);
+      }));
+    }
+    if (logo.complete) {
+      gosterimBaslat(logo.naturalWidth > 0);
+    } else {
+      logo.addEventListener('load', () => gosterimBaslat(true), { once: true });
+      logo.addEventListener('error', () => gosterimBaslat(false), { once: true });
+    }
+    // Görsel gelmezse uygulamayı boş açılış ekranında kilitleme.
+    setTimeout(() => gosterimBaslat(false), 10000);
+  })();
+</script>
 
 <div id="toast"></div>
 
@@ -1111,6 +1146,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   </div>
 </div>
 
+<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="app.js?v=20261218-2"></script>
 <script>
   // PWA Service Worker Kaydı (PWABuilder için gerekli)
@@ -1125,12 +1161,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     });
   }
 
-  // Açılış: tek sabit logo, animasyon ve kademeli geçiş yok.
-  function splashKapat() {
-    document.getElementById('splash-screen')?.remove();
-  }
-  window.addEventListener('load', () => setTimeout(splashKapat, 800), { once: true });
-  setTimeout(splashKapat, 3000); // yavaş internette de takılı kalmasın
 </script>
 </body>
 </html>
