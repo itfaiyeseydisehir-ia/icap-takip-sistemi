@@ -224,38 +224,23 @@ document.getElementById('kayitForm').addEventListener('submit', async (e) => {
   const sifre = document.getElementById('kayitSifre').value;
   const hataEl = document.getElementById('kayitHata');
   hataEl.innerText = '';
-  if (sifre.length !== 6 || isNaN(sifre)) return hataEl.innerText = "Şifre 6 haneli rakam olmalıdır.";
+  if (!/^\d{6}$/.test(sifre)) return hataEl.innerText = "Şifre 6 haneli rakam olmalıdır.";
   if (KARA_LISTE.includes(sifre) || /^(\d)\1{5}$/.test(sifre) || '0123456789'.includes(sifre) || '9876543210'.includes(sifre)) return hataEl.innerText = "Bu şifre çok yaygın, başka bir 6 hane girin.";
 
   hataEl.innerText = 'Kontrol ediliyor...';
   // Giriş yapmamış kişi personel listesini okuyamaz; yalnızca bu e-postanın durumunu soran güvenli fonksiyon kullanılır
   let durum = null;
   const { data: kd, error: kdHata } = await sb.rpc('kayit_durumu', { p_email: email });
-  if (!kdHata) durum = kd;
-  else {
-    // Güvenlik SQL'i henüz çalıştırılmadıysa eski yöntem
-    const { data: personel } = await sb.from('personel').select('id, auth_user_id').ilike('email', email.replace(/[\\%_]/g, m => '\\' + m)).maybeSingle();
-    durum = !personel ? 'yok' : (personel.auth_user_id ? 'bagli' : 'uygun');
-  }
+  if (kdHata) return hataEl.innerText = 'Kayıt kontrolü yapılamadı. Tekrar deneyin.';
+  durum = kd;
   if (durum === 'yok') return hataEl.innerText = "Bu e-posta sistemde kayıtlı değil. Yöneticinize başvurun.";
   if (durum === 'bagli') return hataEl.innerText = "Bu hesap zaten oluşturulmuş.";
 
-  const { error } = await sb.auth.signUp({ email, password: sifre });
-  if (error) {
-    if (/already registered/i.test(error.message || '')) {
-      // Bu e-posta ile daha önce giriş hesabı açılmış (örn. kayıt yarım kalmış): aynı şifreyle girip personel kaydına bağla
-      const { data: g, error: gHata } = await sb.auth.signInWithPassword({ email, password: sifre });
-      if (gHata || !g?.user) return hataEl.innerText = "Bu e-posta ile daha önce hesap açılmış. Önceki 6 haneli şifrenizle giriş yapın; hatırlamıyorsanız yöneticiden hesabınızın sıfırlanmasını isteyin.";
-      const { error: bagHata } = await sb.rpc('hesabi_bagla');
-      if (bagHata) return hataEl.innerText = "Hesap bağlanamadı (yönetici SQL güncellemesini çalıştırmalı): " + bagHata.message;
-      return oturumBaslat(g.user);
-    }
-    return hataEl.innerText = "Kayıt hatası: " + error.message;
-  }
-
-  const { data: loginData, error: loginHata } = await sb.auth.signInWithPassword({ email, password: sifre });
-  if (loginData?.user) oturumBaslat(loginData.user);
-  else hataEl.innerText = /confirm/i.test(loginHata?.message || '') ? "Kayıt alındı. E-postanıza gelen onay bağlantısına tıklayıp giriş yapın." : "Kayıt alındı ancak giriş yapılamadı. Giriş ekranından tekrar deneyin.";
+  const { data, error } = await sb.auth.signUp({ email, password: sifre, options: { emailRedirectTo: 'https://itfaiyeseydisehir-ia.github.io/icap-takip-sistemi/' } });
+  if (error) { hataEl.innerText = 'Kayıt tamamlanamadı. Hesabınız varsa PIN Şifremi Unuttum seçeneğini kullanın. ' + error.message; return; }
+  if (data.session) { await sb.auth.signOut({scope:'local'}); hataEl.innerText = 'E-posta doğrulaması henüz etkin değil. Yöneticinize başvurun.'; return; }
+  document.getElementById('kayitSifre').value = '';
+  hataEl.innerText = 'E-postanıza gönderilen doğrulama bağlantısını açın. Spam klasörünü de kontrol edin. Ardından giriş yapabilirsiniz.';
 });
 
 // ---------- OTURUM ----------
@@ -266,9 +251,11 @@ async function oturumBaslat(user) {
   try { await oturumBaslatIc(user); } finally { _oturumAciliyor = false; }
 }
 async function oturumBaslatIc(user) {
+  const { error: bagHata } = await sb.rpc('hesabi_bagla');
+  if (bagHata) { document.getElementById('girisHata').innerText = 'Hesap bağlantısı kontrol edilemedi.'; return; }
   const { data, error } = await sb.from('personel').select('*').eq('auth_user_id', user.id).maybeSingle();
   if (error && /fetch|network/i.test(error.message || '')) { document.getElementById('girisHata').innerText = 'Bağlantı hatası. İnternetinizi kontrol edin.'; return; }
-  if (!data) { alert("Personel kaydınız bulunamadı!"); return cikisYap(); }
+  if (!data || data.aktif !== true) { alert("Aktif personel kaydınız bulunamadı!"); return cikisYap(); }
 
   mevcutPersonel = data;
   const { data: ayar } = await sb.from('sistem_ayarlari').select('*').eq('id', 1).single();
@@ -2430,6 +2417,8 @@ async function yedekGeriYukleIslem(event) {
   reader.readAsText(file);
 }
 
+// Vaka giriş ekranından gelen kayıt bağlantısı
+if (window.top === window && new URLSearchParams(location.search).get('islem') === 'kayit') ekranDegistir('ekranKayit');
 // Sayfa açılışında oturum kontrolü
 if (sb) {
   sb.auth.getSession().then(({ data: { session } }) => { if (session) oturumBaslat(session.user); });

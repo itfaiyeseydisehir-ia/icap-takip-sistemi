@@ -1,0 +1,13 @@
+const SUPABASE_URL = "https://avrdeswpdubsonijbajt.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2cmRlc3dwZHVic29uaWpiYWp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjMzODEsImV4cCI6MjEwODY5OTM4MX0.2bnmnhjk6g3fS9zEOda552GZpZ6TjY0889pd9DT6zl4";
+const el = id => document.getElementById(id);
+const mesaj = t => el('mesaj').textContent=t;
+const client = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'ibs-recovery-only'}});
+const params = new URLSearchParams(location.hash.slice(1));
+const token = params.get('token_hash');
+const redirect = 'https://itfaiyeseydisehir-ia.github.io/icap-takip-sistemi/pin-sifirla.html';
+let recovery = false;
+if(token){ history.replaceState(null,'',location.pathname); el('istek').hidden=true; el('onay').hidden=false; }
+el('onay').onclick=async()=>{el('onay').disabled=true; try {const {data,error}=await client.auth.verifyOtp({token_hash:token,type:'recovery'}); if(error||!data.session) throw new Error('Bağlantı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'); recovery=true; el('onay').hidden=true; el('yenile').hidden=false; mesaj('Yeni PIN şifrenizi belirleyin.');} catch(e){mesaj(e.message);el('onay').hidden=true;el('istek').hidden=false;}};
+el('istek').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await client.auth.resetPasswordForEmail(el('email').value.trim().toLowerCase(),{redirectTo:redirect});if(error) throw error;mesaj('Adres kayıtlıysa e-posta gönderilecektir. Spam klasörünü de kontrol edin.');}catch(e){mesaj('Gönderim tamamlanamadı. Bir süre sonra tekrar deneyin.');}finally{b.disabled=false;}};
+el('yenile').onsubmit=async e=>{e.preventDefault();if(!recovery)return;const pin=el('pin').value;const weak=['123456','111111','000000','654321','123123','121212','112233','123321','111222','222333','123654','147258','159753','987654','999999','000111','123789','456123'];if(!/^\d{6}$/.test(pin)||weak.includes(pin)||/^(\d)\1{5}$/.test(pin)||'0123456789'.includes(pin)||'9876543210'.includes(pin)){mesaj('Farklı, 6 haneli bir PIN seçin.');return;}if(pin!==el('tekrar').value){mesaj('PIN değerleri eşleşmiyor.');return;}const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await client.auth.updateUser({password:pin});if(error)throw error;recovery=false;el('yenile').reset();el('yenile').hidden=true;await client.auth.signOut({scope:'local'});mesaj('PIN değiştirildi. Vaka veya İcap giriş ekranından yeni PIN ile giriş yapabilirsiniz.');}catch(e){mesaj('PIN değiştirilemedi. Bağlantının süresi dolmuş olabilir.');}finally{b.disabled=false;}};
