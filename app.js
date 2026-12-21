@@ -455,3 +455,51 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     }, 3000);
   });
 })();
+
+// ============================================================
+// ONARIM BLOĞU: icap app.js'in EN SONUNA (yama ve tanı bloklarının altına) ekleyin.
+// Uygulama içindeki pencerede telefon, icap sayfasının oturum bilgisini saklamasına izin vermeyebilir
+// (sb kurulamaz). Bu blok yalnızca o durumda devreye girer; normal durumda hiçbir şey yapmaz.
+// Oturum bilgisi saklanmak üzere uygulamaya gönderilir, uygulama her açılışta geri iletir.
+// ============================================================
+(() => {
+  if (window.parent === window || sb) return;
+  const UYGULAMA = 'https://necipkut.github.io';
+  const haber = (m) => { try { parent.postMessage(m, UYGULAMA); } catch (e) {} };
+  const durum = (m) => { try { parent.postMessage({ tip: 'icap-durum', m }, '*'); } catch (e) {} };
+
+  // Telefon saklamaya izin vermiyorsa bellekte tutulur
+  let depo, tur = 'telefon';
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); depo = localStorage; }
+  catch (e) {
+    tur = 'bellek'; const b = {};
+    depo = { getItem: (k) => (k in b ? b[k] : null), setItem: (k, v) => { b[k] = String(v); }, removeItem: (k) => { delete b[k]; } };
+  }
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: depo, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    durum('sb ONARILDI (depo: ' + tur + ')');
+  } catch (e) { durum('sb onarılamadı: ' + (e && e.message)); return; }
+
+  let _bastir = false;
+  window.addEventListener('message', async (e) => {
+    if (e.origin !== UYGULAMA) return;
+    const d = e.data || {};
+    if (d.tip === 'icap-oturum' && d.access_token && d.refresh_token) {
+      try {
+        const { data, error } = await sb.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
+        if (error || !data.session) { durum('oturum kabul edilmedi: ' + (error && error.message)); return; }
+        oturumBaslat(data.session.user);
+        haber({ tip: 'icap-oturum-tamam' });
+      } catch (err) { durum('setSession hatası: ' + (err && err.message)); }
+    }
+    if (d.tip === 'cikis') { _bastir = true; try { await cikisYap(); } catch (err) {} _bastir = false; }
+  });
+
+  // Oturum değiştikçe (giriş, yenileme) bilgi uygulamaya saklanması için gönderilir
+  sb.auth.onAuthStateChange((olay, oturum) => {
+    if (oturum && (olay === 'SIGNED_IN' || olay === 'TOKEN_REFRESHED')) {
+      haber({ tip: 'icap-token', access_token: oturum.access_token, refresh_token: oturum.refresh_token, eposta: oturum.user && oturum.user.email });
+    }
+    if (olay === 'SIGNED_OUT') { if (mevcutPersonel) cikisYap(); if (!_bastir) haber({ tip: 'icap-cikis' }); }
+  });
+})();
