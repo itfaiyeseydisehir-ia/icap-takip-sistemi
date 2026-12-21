@@ -434,3 +434,24 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   // İcap sayfasından çıkış yapılırsa uygulama da çıkış yapsın
   sb.auth.onAuthStateChange((olay) => { if (olay === 'SIGNED_OUT' && !_bastir) haber({ tip: 'icap-cikis' }); });
 })();
+
+// ============================================================
+// GEÇİCİ TANI BLOĞU: tek giriş çalışınca silinecek. icap app.js'in EN SONUNA (yamanın altına) ekleyin.
+// Uygulamanın icap sekmesindeki ince tanı satırına durum bilgisi gönderir. Hiçbir şeyi değiştirmez.
+// ============================================================
+(() => {
+  if (window.parent === window) return;
+  const d = (m) => { try { parent.postMessage({ tip: 'icap-durum', m }, '*'); } catch (e) {} };
+  d('icap sayfası yüklendi, sb=' + (typeof sb !== 'undefined' && sb ? 'var' : 'YOK'));
+  window.addEventListener('message', (e) => {
+    const t = e.data && e.data.tip;
+    if (t !== 'icap-oturum') return;
+    d('mesaj alındı (kaynak: ' + e.origin + ')');
+    setTimeout(async () => {
+      try {
+        const { data } = await sb.auth.getSession();
+        d('3 sn sonra: oturum=' + (data.session ? 'VAR' : 'YOK') + ', personel=' + (typeof mevcutPersonel !== 'undefined' && mevcutPersonel ? 'VAR' : 'YOK'));
+      } catch (err) { d('getSession hatası: ' + (err && err.message)); }
+    }, 3000);
+  });
+})();
