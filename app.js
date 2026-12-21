@@ -400,3 +400,37 @@
 })();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ============================================================
+// 112 Vaka Takip uygulamasının içinde TEK GİRİŞ yaması
+// Bu bloğu icap-takip-sistemi/app.js dosyasının EN SONUNA ekleyin (mevcut koda dokunmaz).
+// Sayfa uygulamanın dışında (doğrudan tarayıcıda) açılırsa hiçbir şey yapmaz.
+// ============================================================
+(() => {
+  if (window.parent === window || !sb) return;
+  const UYGULAMA = 'https://necipkut.github.io';
+  let _bastir = false;                          // bu yama çıkış yaptırırken uygulamaya "çıkış oldu" haberi gitmesin
+  const haber = (m) => { try { parent.postMessage(m, UYGULAMA); } catch (e) {} };
+
+  window.addEventListener('message', async (e) => {
+    if (e.origin !== UYGULAMA) return;
+    const d = e.data || {};
+    if (d.tip === 'icap-oturum' && d.access_token && d.refresh_token) {
+      try {
+        const { data: mevcut } = await sb.auth.getSession();
+        if (mevcut.session && String(mevcut.session.user.email).toLowerCase() === String(d.eposta || '').toLowerCase()) {
+          haber({ tip: 'icap-oturum-tamam' });             // aynı kişi zaten girişli
+          if (!mevcutPersonel) oturumBaslat(mevcut.session.user);
+          return;
+        }
+        if (mevcut.session && mevcutPersonel) { _bastir = true; await cikisYap(); _bastir = false; }  // başka biri girişliydi
+        const { data, error } = await sb.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
+        if (!error && data.session) { oturumBaslat(data.session.user); haber({ tip: 'icap-oturum-tamam' }); }
+      } catch (err) { _bastir = false; }
+    }
+    if (d.tip === 'cikis') { _bastir = true; try { await cikisYap(); } catch (err) {} _bastir = false; }
+  });
+
+  // İcap sayfasından çıkış yapılırsa uygulama da çıkış yapsın
+  sb.auth.onAuthStateChange((olay) => { if (olay === 'SIGNED_OUT' && !_bastir) haber({ tip: 'icap-cikis' }); });
+})();
