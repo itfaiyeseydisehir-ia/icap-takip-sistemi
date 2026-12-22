@@ -1,4 +1,4 @@
-const CACHE_NAME = 'icap-takip-v20261221-5';
+const CACHE_NAME = 'icap-takip-v20261222-ui1';
 self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const key of await caches.keys()) if (key.startsWith('icap-takip-') && key !== CACHE_NAME) await caches.delete(key);
