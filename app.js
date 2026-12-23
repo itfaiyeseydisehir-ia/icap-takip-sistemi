@@ -41,7 +41,10 @@ const SUPABASE_URL = "https://avrdeswpdubsonijbajt.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2cmRlc3dwZHVic29uaWpiYWp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjMzODEsImV4cCI6MjEwODY5OTM4MX0.2bnmnhjk6g3fS9zEOda552GZpZ6TjY0889pd9DT6zl4";
 
 let sb = null;
-try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) {}
+const ivtsMobil = window.parent !== window && new URLSearchParams(location.search).get('ivts') === '2';
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, ivtsMobil ? {
+  auth:{storageKey:'ivts-frame-v2', persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+} : {}); } catch (e) {}
 
 const KARA_LISTE = ['123456','111111','000000','654321','123123','121212','112233','123321','111222','222333','123654','147258','159753','987654','999999','000111','123789','456123'];
 let mevcutPersonel = null;
@@ -209,6 +212,7 @@ async function logEkle(islem, aciklama = "") {
 // ---------- GİRİŞ & KAYIT ----------
 document.getElementById('girisForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if(ivtsMobil){window.parent.postMessage({tip:'icap-yenile'},'https://necipkut.github.io'); return;}
   const email = document.getElementById('girisEmail').value.trim().toLowerCase();
   const sifre = document.getElementById('girisSifre').value;
   document.getElementById('girisHata').innerText = 'Giriş yapılıyor...';
@@ -251,12 +255,27 @@ async function oturumBaslat(user) {
   try { await oturumBaslatIc(user); } finally { _oturumAciliyor = false; }
 }
 async function oturumBaslatIc(user) {
-  const { error: bagHata } = await sb.rpc('hesabi_bagla');
-  if (bagHata) { document.getElementById('girisHata').innerText = 'Hesap bağlantısı kontrol edilemedi.'; return; }
-  const { data, error } = await sb.from('personel').select('*').eq('auth_user_id', user.id).maybeSingle();
-  if (error && /fetch|network/i.test(error.message || '')) { document.getElementById('girisHata').innerText = 'Bağlantı hatası. İnternetinizi kontrol edin.'; return; }
-  if (!data || data.aktif !== true) { alert("Aktif personel kaydınız bulunamadı!"); return cikisYap(); }
-
+  let data, sorun;
+  for(let n=0;n<3;n++){
+    if(n) await new Promise(r=>setTimeout(r,n*1200));
+    try {
+      const bag=await sb.rpc('hesabi_bagla');
+      if(bag.error) throw bag.error;
+      const sonuc=await sb.from('personel').select('*').eq('auth_user_id',user.id).maybeSingle();
+      if(sonuc.error) throw sonuc.error;
+      data=sonuc.data;
+      sorun=false;
+      if(data) break;
+    } catch (_) { sorun=true; }
+  }
+  if(sorun || data?.aktif !== true){
+    document.getElementById('girisHata').innerText = sorun ?
+      'Personel sorgusu tamamlanamadı. Bağlantıyı kontrol edip tekrar deneyin.' :
+      'Aktif personel eşleşmesi doğrulanamadı. Yöneticiye başvurun.';
+    if(ivtsMobil && !sorun) window.parent.postMessage({tip:'icap-kontrol'},'https://necipkut.github.io');
+    return;
+  }
+  if((await sb.auth.getSession()).data?.session?.user?.id!==user.id) return;
   mevcutPersonel = data;
   const { data: ayar } = await sb.from('sistem_ayarlari').select('*').eq('id', 1).single();
   if (ayar) sistemAyar = ayar;
@@ -272,11 +291,15 @@ async function oturumBaslatIc(user) {
   realtimeBaslat();
 }
 
-async function cikisYap() {
+async function cikisYap(manuel=true) {
+  if(manuel && ivtsMobil){
+    window.parent.postMessage({tip:'icap-manuel-cikis'},'https://necipkut.github.io');
+    return;
+  }
   mevcutPersonel = null; // önce sıfırlanır: oturum kapanma olayı bu fonksiyonu tekrar tetiklemesin
   try { if (realtimeKanal) await sb.removeChannel(realtimeKanal); } catch (e) {}
   realtimeKanal = null;
-  try { await sb.auth.signOut(); } catch (e) {}
+  try { if(manuel) await sb.auth.signOut({scope:"local"}); } catch (e) {}
   // Çıkışta eski kullanıcının sayaç/widget'ı çalışmaya devam etmesin, ekranda bilgisi kalmasın
   ['icapBaslatanKart', 'icapGorevKart', 'aktifIcapListe', 'rolIcerik', 'kisiselBakiyeKart', 'logPenceresi', 'hizliIslemler', 'icapOzet'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
   document.querySelectorAll('.modal').forEach(m => m.remove());
@@ -2421,9 +2444,9 @@ async function yedekGeriYukleIslem(event) {
 if (window.top === window && new URLSearchParams(location.search).get('islem') === 'kayit') ekranDegistir('ekranKayit');
 // Sayfa açılışında oturum kontrolü
 if (sb) {
-  sb.auth.getSession().then(({ data: { session } }) => { if (session) oturumBaslat(session.user); });
+  if(!ivtsMobil) sb.auth.getSession().then(({ data: { session } }) => { if (session) oturumBaslat(session.user); });
   // Oturum süresi dolarsa / başka sekmede çıkış yapılırsa giriş ekranına dön
-  sb.auth.onAuthStateChange((olay) => { if (olay === 'SIGNED_OUT' && mevcutPersonel) cikisYap(); });
+  sb.auth.onAuthStateChange((olay) => { if (olay === 'SIGNED_OUT' && mevcutPersonel) setTimeout(()=>cikisYap(false),0); });
 } else {
   document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('girisHata'); if (h) h.innerText = 'Sistem yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'; });
 }
@@ -2433,6 +2456,13 @@ baglantiDurumu();
 // Mobil ortak oturum köprüsü — 21.12.2026
 (() => {
   if (window.parent === window) return;
+  if(ivtsMobil){
+    const form=document.getElementById('girisForm');
+    for(const input of form.querySelectorAll('input')) input.disabled=true;
+    const btn=form.querySelector('button[type=submit]');
+    if(btn) btn.textContent='Yeniden bağlan';
+    document.getElementById('girisHata').innerText='İVTS oturumu bekleniyor…';
+  }
   const origin = 'https://necipkut.github.io';
   const haber = m => window.parent.postMessage(m, origin);
   let busy = false, kapaniyor = false;
@@ -2441,7 +2471,7 @@ baglantiDurumu();
     const d = e.data || {};
     if (d.tip === 'cikis') {
       kapaniyor = true;
-      try { await cikisYap(); } finally { kapaniyor = false; }
+      try { await cikisYap(false); } finally { kapaniyor = false; }
       return;
     }
     if (d.tip !== 'icap-oturum' || !d.access_token || !d.refresh_token || busy || kapaniyor) return;
@@ -2457,14 +2487,14 @@ baglantiDurumu();
       }
       await oturumBaslat(data.session.user);
       if (!mevcutPersonel || mevcutPersonel.auth_user_id !== data.session.user.id) throw new Error('Personel oturumu açılmadı');
-      haber({tip:'icap-token', access_token:data.session.access_token, refresh_token:data.session.refresh_token, eposta:data.session.user.email});
+      if(!ivtsMobil) haber({tip:'icap-token', access_token:data.session.access_token, refresh_token:data.session.refresh_token, eposta:data.session.user.email});
       haber({tip:'icap-oturum-tamam'});
     } catch (err) { haber({tip:'icap-durum', m:'İcap giriş hatası: ' + err.message}); }
     finally { busy = false; }
   });
   if (sb) sb.auth.onAuthStateChange((olay, session) => {
-    if (olay === 'TOKEN_REFRESHED' && session) haber({tip:'icap-token', access_token:session.access_token, refresh_token:session.refresh_token, eposta:session.user.email});
-    if (olay === 'SIGNED_OUT' && !kapaniyor) haber({tip:'icap-cikis'});
+    if (!ivtsMobil && olay === 'TOKEN_REFRESHED' && session) haber({tip:'icap-token', access_token:session.access_token, refresh_token:session.refresh_token, eposta:session.user.email});
+    if (olay === 'SIGNED_OUT' && !kapaniyor && ivtsMobil) haber({tip:'icap-yenile'});
   });
   haber({tip:'icap-durum', m:sb ? 'İcap oturum köprüsü hazır' : 'Supabase istemcisi yüklenemedi'});
 })();
