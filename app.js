@@ -305,6 +305,7 @@ async function cikisYap(manuel=true) {
   document.querySelectorAll('.modal').forEach(m => m.remove());
   acikPanel = null;
   _oncekiAktif = null;
+  ekip52Secili.clear(); ekip52Sahip=null;
   widgetKapat();
   const sf = document.getElementById('girisSifre'); if (sf) sf.value = '';
   const gh = document.getElementById('girisHata'); if (gh) gh.innerText = '';
@@ -576,50 +577,81 @@ async function panelYukleIc() {
 
 // ---------- ROL BAZLI İÇERİK ----------
 
-// Versiyon 5.1 • Ekip çağrısı, görev başlatma ve bakiye işlemlerinden bağımsız.
-const ekip5Mesgul=new Set();
-async function ekip5Bagla(el,ekipler){
- const nodes=[...el.querySelectorAll('[data-ekip5]')];
- if(!nodes.length)return;
+// Versiyon 5.2 • Personel bazında icap çağrısı.
+let ekip52Sahip=null, ekip52Mesgul=false;
+const ekip52Secili=new Map();
+async function ekip52Bagla(el,ekipler){
+ const nodes=[...el.querySelectorAll('[data-ekip52-kisi]')];
+ const button=el.querySelector('[data-ekip52-gonder]');
+ if(!button)return;
+ const sahip=mevcutPersonel?.id;
+ if(ekip52Sahip!==sahip){ekip52Secili.clear();ekip52Sahip=sahip}
+ const kisiler=new Map();
+ for(const h of ekipler){
+  for(const rol of ['er','sofor']){
+   const personel_id=String(h[rol+'_personel_id']||''), ad=h[rol]?.ad_soyad;
+   if(!personel_id||!ad)continue;
+   const x={ekip_id:String(h.id),personel_id,rol,ad,v:String(h.vardiya)};
+   kisiler.set(x.ekip_id+':'+rol,x);
+  }
+ }
  let durum;
  try{
-  const r=await sb.rpc('ekip5_durum');
+  const r=await sb.rpc('ekip52_durum');
   if(r.error||!r.data)throw Error();
   durum=r.data;
- }catch{for(const n of nodes)n.textContent='Çağrı durumu alınamadı';return}
+ }catch{if(button.isConnected)button.textContent='Çağrı durumu alınamadı';return}
+ if(!button.isConnected||mevcutPersonel?.id!==sahip)return;
+ const hazir=new Map();
+ for(const [key,x] of kisiler){
+  const d=durum[x.personel_id];
+  if(!d||Number(d.bekle)<=0)hazir.set(key,x);
+ }
+ for(const [key,old] of ekip52Secili){
+  const now=hazir.get(key);
+  if(!now||JSON.stringify(old)!==JSON.stringify(now))ekip52Secili.delete(key);
+ }
+ const yenile=()=>{
+  const adet=ekip52Secili.size;
+  button.disabled=ekip52Mesgul||adet===0;
+  button.textContent=ekip52Mesgul?'Çağrı gönderiliyor…':adet?'İCAP ÇAĞRISI YAP ('+adet+' kişi)':'ÇAĞRILACAK PERSONELİ SEÇ';
+ };
  for(const n of nodes){
-  const h=ekipler.find(x=>String(x.id)===n.dataset.ekip5);
-  if(!h||!n.isConnected)continue;
-  const id=String(h.id),d=durum[id],er=h.er?.ad_soyad,sofor=h.sofor?.ad_soyad;
-  const saat=d?new Date(d.an).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}):'';
-  const sonuc=d?({kabul:'Çağrı yapıldı ✓',kismi:'Kısmi gönderim',hata:'Gönderilemedi',bekliyor:'Sonuç bekleniyor'}[d.durum]||'Durumu kontrol edin')+' · '+saat:'';
-  if(ekip5Mesgul.has(id)){n.textContent='Çağrı gönderiliyor…';continue}
-  if(!er||!sofor){n.textContent='Ekip eksik';continue}
-  if(d&&d.bekle>0){
-   n.textContent=sonuc;
-   n.style.background=d.durum==='kabul'?'#146341':'#894209';
-   continue;
+  const key=n.dataset.ekip52Kisi,x=kisiler.get(key),d=x&&durum[x.personel_id];
+  const status=n.closest('label')?.querySelector('[data-ekip52-durum]');
+  n.disabled=ekip52Mesgul||!hazir.has(key);
+  n.checked=!n.disabled&&ekip52Secili.has(key);
+  if(status&&d){
+   const zaman=new Date(d.an).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'});
+   const metin={kabul:'Çağrı servise iletildi',kismi:'Kısmi gönderim',hata:'Gönderilemedi',bekliyor:'Sonuç bekleniyor'}[d.durum]||'Çağrı durumu';
+   status.textContent=metin+' · '+zaman+(d.bekle>0?' · Tekrar çağrı kilitli':'');
   }
-  n.disabled=false;
-  n.textContent=d?sonuc+' · Tekrar çağır':'İCAP ÇAĞRISI YAP';
-  n.onclick=async()=>{
-   if(ekip5Mesgul.has(id)||!n.isConnected)return;
-   if(!confirm(h.vardiya+'. Vardiya\nEr: '+er+'\nŞoför: '+sofor+'\n\n'+(d?'Yeniden çağrı yapılacak. ':'')+'Tüm aktif personelin kayıtlı cihazlarına bu iki isimle bildirim gönderilsin mi? Görev süresi başlamaz.'))return;
-   ekip5Mesgul.add(id);n.disabled=true;n.textContent='Gönderiliyor…';
-   try{
-    const session=(await sb.auth.getSession()).data?.session;
-    if(!session?.access_token){toast('Oturum doğrulanamadı. Çağrı gönderilmedi.');return}
-    const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/ivts-icap-cagri',{
-     method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-     body:JSON.stringify({ekip_id:id,er_adi:er,sofor_adi:sofor,v:String(h.vardiya),onceki:d?.olay||''}),
-     signal:AbortSignal.timeout(45000)
-    });
-    const result=await response.json();
-    toast(result.msg||'Çağrı sonucu alınamadı.',response.ok?'bilgi':'hata');
-   }catch{toast('Çağrı sonucu belirsiz. Ekibi ayrıca teyit edin.')}
-   finally{ekip5Mesgul.delete(id);panelYukleGecikmeli()}
+  n.onchange=()=>{
+   if(ekip52Mesgul||!hazir.has(key))return;
+   if(n.checked&&ekip52Secili.size>=4){n.checked=false;toast('En fazla 4 personel seçilebilir.');return}
+   if(n.checked)ekip52Secili.set(key,x);else ekip52Secili.delete(key);
+   yenile();
   };
  }
+ yenile();
+ button.onclick=async()=>{
+  if(ekip52Mesgul||!button.isConnected||mevcutPersonel?.id!==sahip)return;
+  const secim=[...ekip52Secili.values()];
+  if(!secim.length||secim.length>4||new Set(secim.map(x=>x.personel_id)).size!==secim.length)return;
+  if(!confirm(secim.map(x=>x.ad+' ('+x.v+'. Vardiya)').join('\n')+'\n\nSeçilen personel için tüm aktif personelin kayıtlı cihazlarına çağrı bildirimi gönderilsin mi? Görev süresi başlamaz.'))return;
+  ekip52Mesgul=true;yenile();nodes.forEach(n=>{n.disabled=true});
+  try{
+   const session=(await sb.auth.getSession()).data?.session;
+   if(!session?.access_token){toast('Oturum doğrulanamadı. Çağrı gönderilmedi.');return}
+   const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/ivts-icap-cagri',{
+    method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify({secim}),signal:AbortSignal.timeout(45000)
+   });
+   const result=await response.json();
+   toast(result.msg||'Çağrı sonucu alınamadı.',response.ok?'bilgi':'hata');
+  }catch{toast('Çağrı sonucu belirsiz. Ekibi ayrıca teyit edin.')}
+  finally{ekip52Secili.clear();ekip52Mesgul=false;panelYukleGecikmeli()}
+ };
 }
 
 async function rolIcerikCiz(aktifler, hazirlar) {
@@ -755,17 +787,15 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         secilenlerHtml += `<div class="ekip-kart v${h.vardiya}">
           <div class="ekip-rozet">${h.vardiya}<small>VARDİYA</small></div>
           <div class="ekip-uyeler">
-            <div class="ekip-uye"><span class="ekip-uye-ikon">${IKON.er}</span><div><div class="ekip-uye-rol">İTFAİYE ERİ</div><div class="ekip-uye-ad">${esc(erAd)}</div></div></div>
-            <div class="ekip-uye"><span class="ekip-uye-ikon">${IKON.sofor}</span><div><div class="ekip-uye-rol">İTFAİYE ŞOFÖRÜ</div><div class="ekip-uye-ad">${esc(soforAd)}</div></div></div>
+            <label class="ekip-uye" style="cursor:pointer;gap:8px;min-height:42px"><input type="checkbox" disabled data-ekip52-kisi="${esc(h.id)}:er" aria-label="${esc(erAd)} çağrı için seç" style="width:21px;height:21px;flex:none;accent-color:#b51624"><span class="ekip-uye-ikon">${IKON.er}</span><div><div class="ekip-uye-rol">İTFAİYE ERİ</div><div class="ekip-uye-ad">${esc(erAd)}</div><small data-ekip52-durum style="display:block;color:#795820;font-size:10px"></small></div></label>
+            <label class="ekip-uye" style="cursor:pointer;gap:8px;min-height:42px"><input type="checkbox" disabled data-ekip52-kisi="${esc(h.id)}:sofor" aria-label="${esc(soforAd)} çağrı için seç" style="width:21px;height:21px;flex:none;accent-color:#b51624"><span class="ekip-uye-ikon">${IKON.sofor}</span><div><div class="ekip-uye-rol">İTFAİYE ŞOFÖRÜ</div><div class="ekip-uye-ad">${esc(soforAd)}</div><small data-ekip52-durum style="display:block;color:#795820;font-size:10px"></small></div></label>
           </div>
           ${rol === 'super_admin' ? `<div class="ekip-islem">
             <button type="button" class="ikon-btn" title="Düzenle" onclick="hazirIcapciModalAc(${h.vardiya})">${IKON.duzenle}</button>
             <button type="button" class="ikon-btn sil" title="Sil" onclick="icapciEkipSil('${h.id}')">${IKON.sil}</button>
           </div>` : ''}
         </div>`;
-        if (mevcutPersonel && h.id!=null) {
-          secilenlerHtml+=`<button type="button" disabled data-ekip5="${esc(h.id)}" style="display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:10px;border:0;border-radius:12px;background:#b51624;font:700 15px system-ui;color:white;cursor:pointer">Çağrı kontrol ediliyor…</button>`;
-        }
+
       });
     } else {
       secilenlerHtml = salt ? `<div class="ekip-bos">Henüz icap ekibi seçilmedi.</div>` : `<div class="ekip-bos">Henüz icap ekibi seçilmedi.<br>İstirahat dönemi için 1 Er ve 1 Şoför seçin.</div>`;
@@ -777,6 +807,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         <div class="panel-ust-metin"><div class="panel-baslik">İcap Görevli Personel</div><div class="panel-alt">Nöbet dışı vardiyaların icap ekipleri</div></div>
         ${ekipSayi > 0 ? `<span class="rozet r-yesil">${ekipSayi} ekip</span>` : ''}</div>
       ${secilenlerHtml}
+      ${ekipSayi ? '<button type="button" disabled data-ekip52-gonder style="display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:10px;border:0;border-radius:12px;background:#b51624;font:700 15px system-ui;color:white;cursor:pointer">Çağrı kontrol ediliyor…</button>' : ''}
       ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>${ekipSayi > 0 ? 'Görevli Personeli Değiştir' : 'Görevli Personel Seç'}</span></button>`}
     </div>`;
   }
@@ -879,7 +910,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     gk.innerHTML = baslatanHtml + gorevHtml; // eski index.html ile de panel kaybolmasın
   }
   // Ekip butonları icapGorevKart içine yerleştirildikten sonra bağlanır.
-  if (gk) void ekip5Bagla(gk,hazirlar||[]);
+  if (gk) void ekip52Bagla(gk,hazirlar||[]);
   sayacGuncelle();
 }
 
