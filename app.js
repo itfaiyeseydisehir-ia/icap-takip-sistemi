@@ -576,7 +576,7 @@ async function panelYukleIc() {
 
 // ---------- ROL BAZLI İÇERİK ----------
 
-// Versiyon 5 • Ekip çağrısı, görev başlatma ve bakiye işlemlerinden bağımsız.
+// Versiyon 5.1 • Ekip çağrısı, görev başlatma ve bakiye işlemlerinden bağımsız.
 const ekip5Mesgul=new Set();
 async function ekip5Bagla(el,ekipler){
  const nodes=[...el.querySelectorAll('[data-ekip5]')];
@@ -863,7 +863,6 @@ async function rolIcerikCiz(aktifler, hazirlar) {
   }
 
   el.innerHTML = html;
-  void ekip5Bagla(el,hazirlar||[]);
   hizliIslemleriCiz(rol, bekleyenSayi);
   const gk = document.getElementById('icapGorevKart');
   const b1 = document.getElementById('icapBaslatanKart');
@@ -879,6 +878,8 @@ async function rolIcerikCiz(aktifler, hazirlar) {
   } else if (gk) {
     gk.innerHTML = baslatanHtml + gorevHtml; // eski index.html ile de panel kaybolmasın
   }
+  // Ekip butonları icapGorevKart içine yerleştirildikten sonra bağlanır.
+  if (gk) void ekip5Bagla(gk,hazirlar||[]);
   sayacGuncelle();
 }
 
