@@ -575,6 +575,53 @@ async function panelYukleIc() {
 }
 
 // ---------- ROL BAZLI İÇERİK ----------
+
+// Versiyon 5 • Ekip çağrısı, görev başlatma ve bakiye işlemlerinden bağımsız.
+const ekip5Mesgul=new Set();
+async function ekip5Bagla(el,ekipler){
+ const nodes=[...el.querySelectorAll('[data-ekip5]')];
+ if(!nodes.length)return;
+ let durum;
+ try{
+  const r=await sb.rpc('ekip5_durum');
+  if(r.error||!r.data)throw Error();
+  durum=r.data;
+ }catch{for(const n of nodes)n.textContent='Çağrı durumu alınamadı';return}
+ for(const n of nodes){
+  const h=ekipler.find(x=>String(x.id)===n.dataset.ekip5);
+  if(!h||!n.isConnected)continue;
+  const id=String(h.id),d=durum[id],er=h.er?.ad_soyad,sofor=h.sofor?.ad_soyad;
+  const saat=d?new Date(d.an).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}):'';
+  const sonuc=d?({kabul:'Çağrı yapıldı ✓',kismi:'Kısmi gönderim',hata:'Gönderilemedi',bekliyor:'Sonuç bekleniyor'}[d.durum]||'Durumu kontrol edin')+' · '+saat:'';
+  if(ekip5Mesgul.has(id)){n.textContent='Çağrı gönderiliyor…';continue}
+  if(!er||!sofor){n.textContent='Ekip eksik';continue}
+  if(d&&d.bekle>0){
+   n.textContent=sonuc;
+   n.style.background=d.durum==='kabul'?'#146341':'#894209';
+   continue;
+  }
+  n.disabled=false;
+  n.textContent=d?sonuc+' · Tekrar çağır':'İCAP ÇAĞRISI YAP';
+  n.onclick=async()=>{
+   if(ekip5Mesgul.has(id)||!n.isConnected)return;
+   if(!confirm(h.vardiya+'. Vardiya\nEr: '+er+'\nŞoför: '+sofor+'\n\n'+(d?'Yeniden çağrı yapılacak. ':'')+'Tüm aktif personelin kayıtlı cihazlarına bu iki isimle bildirim gönderilsin mi? Görev süresi başlamaz.'))return;
+   ekip5Mesgul.add(id);n.disabled=true;n.textContent='Gönderiliyor…';
+   try{
+    const session=(await sb.auth.getSession()).data?.session;
+    if(!session?.access_token){toast('Oturum doğrulanamadı. Çağrı gönderilmedi.');return}
+    const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/ivts-icap-cagri',{
+     method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify({ekip_id:id,er_adi:er,sofor_adi:sofor,v:String(h.vardiya),onceki:d?.olay||''}),
+     signal:AbortSignal.timeout(45000)
+    });
+    const result=await response.json();
+    toast(result.msg||'Çağrı sonucu alınamadı.',response.ok?'bilgi':'hata');
+   }catch{toast('Çağrı sonucu belirsiz. Ekibi ayrıca teyit edin.')}
+   finally{ekip5Mesgul.delete(id);panelYukleGecikmeli()}
+  };
+ }
+}
+
 async function rolIcerikCiz(aktifler, hazirlar) {
   const el = document.getElementById('rolIcerik');
   const rol = mevcutPersonel.rol;
@@ -716,6 +763,9 @@ async function rolIcerikCiz(aktifler, hazirlar) {
             <button type="button" class="ikon-btn sil" title="Sil" onclick="icapciEkipSil('${h.id}')">${IKON.sil}</button>
           </div>` : ''}
         </div>`;
+        if (mevcutPersonel && h.id!=null) {
+          secilenlerHtml+=`<button type="button" disabled data-ekip5="${esc(h.id)}" style="display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:10px;border:0;border-radius:12px;background:#b51624;font:700 15px system-ui;color:white;cursor:pointer">Çağrı kontrol ediliyor…</button>`;
+        }
       });
     } else {
       secilenlerHtml = salt ? `<div class="ekip-bos">Henüz icap ekibi seçilmedi.</div>` : `<div class="ekip-bos">Henüz icap ekibi seçilmedi.<br>İstirahat dönemi için 1 Er ve 1 Şoför seçin.</div>`;
@@ -813,6 +863,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
   }
 
   el.innerHTML = html;
+  void ekip5Bagla(el,hazirlar||[]);
   hizliIslemleriCiz(rol, bekleyenSayi);
   const gk = document.getElementById('icapGorevKart');
   const b1 = document.getElementById('icapBaslatanKart');
