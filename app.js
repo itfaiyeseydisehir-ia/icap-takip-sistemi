@@ -2403,7 +2403,7 @@ const rpBekleyen60=new Map();
 window.addEventListener('message', e=>{
   if(!ivtsMobil||e.origin!=='https://necipkut.github.io'||e.source!==window.parent)return;
   const d=e.data||{};
-  if(d.tip==='icap-rapor-kabiliyet60')rpKabiliyet60={android:d.android===true,hazir:d.hazir===true};
+  if(d.tip==='icap-rapor-kabiliyet60')rpKabiliyet60={android:d.android===true,hazir:d.hazir===true,https63:d.https63===true};
   if(d.tip==='icap-rapor-sonuc60'){
     const x=rpBekleyen60.get(d.istek);
     if(x){rpBekleyen60.delete(d.istek);clearTimeout(x.zaman);x.resolve(d);}
@@ -2420,12 +2420,38 @@ function rpNativeKaydet60(file,sahip) {
     window.parent.postMessage({tip:'icap-rapor-kaydet60',istek,kim:sahip,ad:file.name,veri},'https://necipkut.github.io',[veri]);
   }));
 }
+// İVTS 6.0.3 — cihazda şifrele; tarayıcıya tek kullanımlık şifreli bağlantı ver.
+function rpB64_63(buf) {
+  let metin='';const b=new Uint8Array(buf);
+  for(let i=0;i<b.length;i+=32768)metin+=String.fromCharCode(...b.subarray(i,i+32768));
+  return btoa(metin);
+}
+async function rpHttpsKaydet63(file,sahip,modal) {
+  if(!window.crypto?.subtle)throw Error('Güvenli şifreleme desteklenmiyor.');
+  if(file.size>5*1024*1024)throw Error('Rapor 5 MB sınırını aşıyor. Tarih aralığını daraltın.');
+  const ad=new TextEncoder().encode(file.name);
+  if(!/^[A-Za-z0-9_-]{1,180}\.xlsx$/.test(file.name))throw Error('Geçersiz dosya adı.');
+  const anahtar=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',anahtar)),x=>x.toString(16).padStart(2,'0')).join('');
+  const veri=new Uint8Array(await file.arrayBuffer());
+  const paket=new Uint8Array(2+ad.length+veri.length);
+  new DataView(paket.buffer).setUint16(0,ad.length);paket.set(ad,2);paket.set(veri,2+ad.length);
+  const key=await crypto.subtle.importKey('raw',anahtar,{name:'AES-GCM'},false,['encrypt']);
+  const sifre=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,paket);
+  if(!rpKullanici60(sahip,modal))return false;
+  const {data,error}=await sb.rpc('ivts63_rapor_hazirla',{p_hash:hash,p_iv:rpB64_63(iv),p_sifre:rpB64_63(sifre)});
+  if(error||data!==true)throw Error('Güvenli bağlantı oluşturulamadı.');
+  if(!rpKullanici60(sahip,modal))return false;
+  const token=rpB64_63(anahtar).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  window.parent.postMessage({tip:'icap-rapor-link63',kim:sahip,token},'https://necipkut.github.io');
+  return true;
+}
 function rpDosyaGoster60(file,sahip,modal,logDetay) {
   const panel=modal.querySelector('#rpDosyalar60');
   const satir=document.createElement('div');
   satir.style.cssText='padding:10px;margin-top:8px;border:1px solid #d4dde7;border-radius:10px;overflow-wrap:anywhere';
   const isim=document.createElement('strong');isim.textContent=file.name;
-  const btn=document.createElement('button');btn.type='button';btn.className='btn btn-primary';btn.style.marginTop='8px';btn.textContent='Excel dosyasını kaydet';
+  const btn=document.createElement('button');btn.type='button';btn.className='btn btn-primary';btn.style.marginTop='8px';btn.textContent=ivtsMobil&&rpKabiliyet60?.android&&!rpKabiliyet60.hazir?'Excel dosyasını indir':'Excel dosyasını kaydet';
   const durum=document.createElement('small');durum.style.display='block';durum.setAttribute('role','status');
   satir.append(isim,btn,durum);panel.append(satir);
   btn.onclick=async()=>{
@@ -2433,7 +2459,13 @@ function rpDosyaGoster60(file,sahip,modal,logDetay) {
     btn.disabled=true;
     try{
       if(ivtsMobil&&rpKabiliyet60?.android){
-        if(!rpKabiliyet60.hazir){durum.textContent='Android dosya kaydetme bileşeni için uygulama güncellemesi gerekiyor. İcap Takip ayrı tarayıcıda kullanılabilir.';return;}
+        if(!rpKabiliyet60.hazir){
+          if(!rpKabiliyet60.https63){durum.textContent='Vaka Takip web güncellemesini alın ve tekrar deneyin.';return;}
+          durum.textContent='Güvenli bağlantı hazırlanıyor…';
+          const tamam=await rpHttpsKaydet63(file,sahip,modal);
+          if(tamam&&rpKullanici60(sahip,modal)){durum.textContent='İndirme bağlantısı hazır. İki dakika içinde açın.';await logEkle('Rapor İndirme İsteği',logDetay);}
+          return;
+        }
         const r=await rpNativeKaydet60(file,sahip);
         if(!rpKullanici60(sahip,modal))return;
         if(r.kaydedildi){durum.textContent='Dosya kaydedildi.';await logEkle('Rapor İndirdi',logDetay);}
