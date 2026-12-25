@@ -1,10 +1,10 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://avrdeswpdubsonijbajt.supabase.co; base-uri 'none'; form-action 'none'"><title>İVTS Excel İndirme</title><style>
-*{box-sizing:border-box}body{font:16px system-ui,sans-serif;margin:0;background:#edf1f6;color:#1d2d3b}main{width:min(92%,440px);margin:15vh auto 0;background:#fff;border-radius:18px;padding:23px;box-shadow:0 10px 30px #25334a19}h1{font-size:23px;margin:0 0 16px;color:#781e25}p{line-height:1.45}button,a{width:100%;display:block;margin-top:12px;padding:14px;border:0;border-radius:10px;text-align:center;background:#8c1825;color:white;font:700 16px system-ui;text-decoration:none}button:disabled{opacity:.5}#farkli{background:#195948}[hidden]{display:none!important}
-</style></head><body><main><h1>Seydişehir İVTS — Excel</h1><p id="durum" role="status">Dosya hazırlanıyor…</p><a id="indir" hidden>Excel dosyasını indir</a><button id="farkli" type="button" hidden>Farklı kaydet</button></main><script>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;margin:0;background:#edf1f6;color:#1d2d3b}main{width:min(92%,440px);margin:15vh auto 0;background:#fff;border-radius:18px;padding:23px;box-shadow:0 10px 30px #25334a19}h1{font-size:23px;margin:0 0 16px;color:#781e25}p{line-height:1.45;overflow-wrap:anywhere}button,a{width:100%;display:block;margin-top:12px;padding:14px;border:0;border-radius:10px;text-align:center;background:#8c1825;color:white;font:700 16px system-ui;text-decoration:none}button:disabled{opacity:.5}[hidden]{display:none!important}
+</style></head><body><main><h1>Seydişehir İVTS — Excel</h1><p id="durum" role="status">Dosya hazırlanıyor…</p><a id="indir" hidden>Excel dosyasını indir</a></main><script>
 'use strict';
-const statusEl=document.getElementById('durum'),indir=document.getElementById('indir'),farkli=document.getElementById('farkli');
+const statusEl=document.getElementById('durum'),indir=document.getElementById('indir');
 let blob=null,fileName='',url=null,tm;
-function bitir(){clearTimeout(tm);if(url)URL.revokeObjectURL(url);url=null;blob=null;fileName='';indir.hidden=true;indir.removeAttribute('href');farkli.hidden=true;}
+function bitir(){clearTimeout(tm);if(url)URL.revokeObjectURL(url);url=null;blob=null;fileName='';indir.hidden=true;indir.removeAttribute('href');}
 function b64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 async function hazirla(){
   let token=location.hash.slice(1);history.replaceState(null,'',location.pathname);
@@ -23,16 +23,11 @@ async function hazirla(){
     fileName=new TextDecoder().decode(bytes.subarray(2,2+n));if(!/^[A-Za-z0-9_-]{1,180}\.xlsx$/.test(fileName))throw Error();
     blob=new Blob([bytes.subarray(2+n)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});bytes.fill(0);
     url=URL.createObjectURL(blob);indir.href=url;indir.download=fileName;indir.hidden=false;
-    farkli.hidden=typeof window.showSaveFilePicker!=='function';
-    statusEl.textContent=fileName+' hazır. Kaydetme yöntemini seçin.';
+    statusEl.textContent=fileName+' hazır.';
     tm=setTimeout(()=>{bitir();statusEl.textContent='Dosya bu sayfadan temizlendi. Gerekirse yeniden oluşturun.';},120000);
   }catch(_){bitir();statusEl.textContent='Dosya açılamadı. İVTS’ye dönerek yeniden oluşturun.';}
 }
 indir.addEventListener('click',()=>{statusEl.textContent='İndirme isteği gönderildi. Dosyalar veya İndirilenler bölümünü kontrol edin.';});
-farkli.addEventListener('click',async()=>{if(!blob)return;farkli.disabled=true;let wr;const dosya=blob;try{
- const h=await window.showSaveFilePicker({suggestedName:fileName,types:[{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]});
- wr=await h.createWritable();await wr.write(dosya);await wr.close();wr=null;statusEl.textContent='Excel dosyası kaydedildi.';
- }catch(e){if(wr)try{await wr.abort();}catch(_){}statusEl.textContent='Farklı kaydet tamamlanmadı. Excel dosyasını indir düğmesini kullanabilirsiniz.';}finally{farkli.disabled=false;}});
 window.addEventListener('pagehide',bitir);window.addEventListener('hashchange',()=>{if(location.hash)location.reload();});
 hazirla();
 </script></body></html>

@@ -1028,7 +1028,8 @@ async function raporModalAc() {
       <input type="checkbox" id="${id}" ${isaretli ? 'checked' : ''} onchange="raporSecimGuncelle()">
       <span class="icap-sec-bilgi"><b>${baslik}</b><br><small style="color:#64748b">${aciklama}</small></span></label>`;
   const html = `<div class="modal aktif" id="raporModal"><div class="modal-content">
-    <h3>📊 Raporlama</h3>
+    <h3 id="rpBaslik64">📊 Raporlama</h3>
+    <div id="rpSecim64">
     <p class="alt-not">İstediğiniz raporları işaretleyin. Her rapor ayrı bir Excel dosyası olarak ${ivtsMobil?'hazırlanır':'indirilir'}.</p>
     <div class="form-satir">
       <div class="form-grup"><label>Başlangıç</label><input type="date" id="raporBaslangic" value="${ayBasi}"></div>
@@ -1044,10 +1045,17 @@ async function raporModalAc() {
       </div>
     </div>
     <button type="button" class="btn btn-primary" id="rpIndirBtn" onclick="raporIndir()">${ivtsMobil?'Raporları Oluştur':'⬇ Raporları İndir'}</button>
-    <div id="rpDosyalar60" aria-live="polite"></div>
+    </div>
+    <div id="rpDosyalar60" aria-live="polite" style="display:none"></div>
+    <button type="button" id="rpGeri64" class="btn btn-outline" style="display:none;margin-top:12px">Yeni rapor oluştur</button>
     <button type="button" class="btn btn-link" onclick="document.getElementById('raporModal').remove()">Kapat</button>
   </div></div>`;
   document.body.insertAdjacentHTML('beforeend', html);
+  const modal64=document.getElementById('raporModal');
+  modal64.querySelector('#rpGeri64').onclick=()=>{
+    if(modal64.querySelector('#rpDosyalar60 button:disabled'))return toast('İndirme işleminin tamamlanmasını bekleyin.');
+    rpGorunum64(modal64,false);
+  };
   raporPersonelListele();
   raporSecimGuncelle();
   if(ivtsMobil) window.parent.postMessage({tip:'icap-rapor-kontrol60'},'https://necipkut.github.io');
@@ -2446,14 +2454,27 @@ async function rpHttpsKaydet63(file,sahip,modal) {
   window.parent.postMessage({tip:'icap-rapor-link63',kim:sahip,token},'https://necipkut.github.io');
   return true;
 }
+// 6.0.4: Hazır dosyalar seçim formunun altında değil, ayrı ve görünür bir adımda.
+function rpGorunum64(modal,hazir) {
+  const panel=modal.querySelector('#rpDosyalar60');
+  modal.querySelector('#rpSecim64').style.display=hazir?'none':'';
+  panel.style.display=hazir?'':'none';
+  modal.querySelector('#rpGeri64').style.display=hazir?'':'none';
+  modal.querySelector('#rpBaslik64').textContent=hazir?'Excel raporları hazır':'📊 Raporlama';
+  if(!hazir)panel.replaceChildren();
+  modal.scrollTop=0;
+  modal.querySelector('.modal-content').scrollTop=0;
+}
 function rpDosyaGoster60(file,sahip,modal,logDetay) {
   const panel=modal.querySelector('#rpDosyalar60');
   const satir=document.createElement('div');
-  satir.style.cssText='padding:10px;margin-top:8px;border:1px solid #d4dde7;border-radius:10px;overflow-wrap:anywhere';
-  const isim=document.createElement('strong');isim.textContent=file.name;
-  const btn=document.createElement('button');btn.type='button';btn.className='btn btn-primary';btn.style.marginTop='8px';btn.textContent=ivtsMobil&&rpKabiliyet60?.android&&!rpKabiliyet60.hazir?'Excel dosyasını indir':'Excel dosyasını kaydet';
+  satir.style.cssText='padding:10px;margin-bottom:8px;border:1px solid #d4dde7;border-radius:10px;overflow-wrap:anywhere';
+  const baslik=document.createElement('strong');
+  baslik.textContent=file.name.startsWith('Bakiye_')?'Bakiye Raporu':file.name.startsWith('Icap_')?'İcap Detay Raporu':file.name.startsWith('Izin_')?'İzin Detay Raporu':'Excel Raporu';
+  const isim=document.createElement('small');isim.textContent=file.name;isim.style.cssText='display:block;color:#64748b;font-size:11px;margin-top:3px;overflow-wrap:anywhere';
+  const btn=document.createElement('button');btn.type='button';btn.className='btn btn-primary';btn.style.cssText='margin-top:8px;margin-bottom:0';btn.textContent=ivtsMobil&&rpKabiliyet60?.android&&!rpKabiliyet60.hazir?'Excel dosyasını indir':'Excel dosyasını kaydet';
   const durum=document.createElement('small');durum.style.display='block';durum.setAttribute('role','status');
-  satir.append(isim,btn,durum);panel.append(satir);
+  satir.append(baslik,isim,btn,durum);panel.append(satir);
   btn.onclick=async()=>{
     if(!rpKullanici60(sahip,modal))return toast('Rapor oturumu değişti. Yeniden oluşturun.');
     btn.disabled=true;
@@ -2627,6 +2648,7 @@ async function raporIndir() {
     }
     if(!rpKullanici60(rpSahip60,rpModal60))return;
     hazir.forEach(file=>rpDosyaGoster60(file,rpSahip60,rpModal60,`${file.name.split('_')[0]} · ${kapsamEtiket} · ${bas} – ${bit}`));
+    rpGorunum64(rpModal60,true);
     toast('Excel hazır. Kaydetmek istediğiniz dosyanın düğmesine dokunun.','basari');
   } catch (e) { if(rpKullanici60(rpSahip60,rpModal60))toast("Rapor oluşturulamadı: " + (e.message || e)); }
   finally { if(document.getElementById('raporModal')===rpModal60){delete rpBtn60.dataset.hazirlaniyor;raporSecimGuncelle();} }
