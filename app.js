@@ -339,7 +339,7 @@ setInterval(() => {
 }, 15000);
 
 // ---------- DİĞER PERSONELİN İCAP HAREKETLERİNİ HABER VER ----------
-// Önceki ve yeni aktif icap listesi karşılaştırılır: kim başlattı, kim istasyona vardı, kim bitirdi
+// 5.8.2 — İcap hareketlerinde yalnız başlangıç için uyarı ver.
 let _oncekiAktif = null;
 function icapDegisimBildir(aktifler, kolonVar) {
   const simdi = new Map((aktifler || []).map(a => [a.id, {
@@ -354,9 +354,7 @@ function icapDegisimBildir(aktifler, kolonVar) {
     if (k.pid === ben) return;
     const o = onceki.get(id);
     if (!o) olaylar.push(`🚨 ${k.ad} icap başlattı${k.gorev ? ' (' + k.gorev + ')' : ''}${k.ist ? '' : ' · Yolda'}`);
-    else if (!o.ist && k.ist) olaylar.push(`📍 ${k.ad} istasyona vardı`);
   });
-  onceki.forEach((o, id) => { if (o.pid !== ben && !simdi.has(id)) olaylar.push(`⏹ ${o.ad} icabı bitirdi`); });
   if (!olaylar.length) return;
   const metin = olaylar.slice(0, 4).join('\n') + (olaylar.length > 4 ? `\n+${olaylar.length - 4} hareket daha` : '');
   toast(metin, 'bilgi');
