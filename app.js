@@ -2052,7 +2052,7 @@ async function adminTab(tab) {
 
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol / Nitelik</th><th>Kadro</th><th>Sicil No</th><th>Vardiya</th><th>Durum</th><th class="sag">Sil</th></tr></thead>
+          <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol / Nitelik</th><th>Kadro</th><th>Sicil No</th><th>Vardiya</th><th>Durum</th><th class="sag">İşlemler · 5.7</th></tr></thead>
           <tbody id="adminPersonelTbody"></tbody>
         </table>
       </div>`;
@@ -2099,7 +2099,7 @@ function filtrelePersonelListesi(secim) {
   } else {
     filtrelenmisListe.forEach(p => {
       const vardiyaAd = p.vardiya ? p.vardiya + ". Vardiya" : "Gündüz";
-      const durum = p.auth_user_id ? '<span class="rozet r-yesil">Aktif</span>' : '<span class="rozet r-turuncu">Kayıt Bekliyor</span>';
+      const durum = p.auth_user_id ? '<span class="rozet r-yesil">Hesap bağlı</span>' : '<span class="rozet r-turuncu">Hesap bağlı değil</span>';
       const nitelikAd = p.nitelik === 'sofor' ? '🚛 Şoför' : (p.nitelik === 'er' ? '👨‍🚒 Er' : '');
       const kadroSec = `<select class="kadro-sec" onchange="personelKadroDegistir('${p.id}', this.value)">
           ${!p.kadro ? '<option value="" selected disabled>Seçiniz</option>' : ''}
@@ -2115,12 +2115,20 @@ function filtrelePersonelListesi(secim) {
         <td><input type="text" class="sicil-input" value="${esc(p.sicil_no || '')}" inputmode="numeric" placeholder="Sicil" onchange="personelSicilKaydet('${p.id}', this.value)"></td>
         <td>${vardiyaAd}</td>
         <td>${durum}</td>
-        <td class="sag"><button type="button" class="sil-btn" onclick="personelSil('${p.id}')" title="Sil">🗑️</button></td>
+        <td class="sag">${mevcutPersonel?.rol==='super_admin'?`<div style="display:flex;gap:6px;min-width:144px">
+         <button type="button" data-duzenle57 style="cursor:pointer;padding:10px;background:#e4efff;color:#154f9b;border:0;border-radius:9px;font-weight:700">Düzenle</button>
+         ${p.auth_user_id!=null||p.rol==='super_admin'||String(p.id)===String(mevcutPersonel.id)?'<button type="button" disabled title="Korumalı kayıt" style="padding:10px;background:#eef1f5;color:#737e8b;border:0;border-radius:9px">Sil</button>':'<button type="button" data-sil57 style="cursor:pointer;padding:10px;background:#ffe7ea;color:#ab1a2a;border:0;border-radius:9px;font-weight:700">Sil</button>'}
+         </div>`:''}</td>
       </tr>`;
     });
   }
   
   tbody.innerHTML = rows;
+  filtrelenmisListe.forEach((p,i)=>{
+    const r=tbody.rows[i];
+    r?.querySelector('[data-duzenle57]')?.addEventListener('click',()=>personelPanel57(p,false));
+    r?.querySelector('[data-sil57]')?.addEventListener('click',()=>personelPanel57(p,true));
+  });
 }
 
 function personelEkle() { return tekSefer('personelEkle', personelEkleIc); }
@@ -2217,15 +2225,79 @@ async function personelSicilKaydet(id, deger) {
   toast("Sicil no güncellendi.", "basari");
 }
 
-async function personelSil(id) {
-  const p = (window._adminPersonelListesi || []).find(x => x.id === id);
-  if (mevcutPersonel && mevcutPersonel.id === id) return toast("Kendi hesabınızı silemezsiniz.");
-  if (!confirm(`${p?.ad_soyad || 'Bu personel'} silinsin mi?\n\nDikkat: Geçmiş icap ve izin kayıtları olan personeli silmek raporları etkileyebilir.`)) return;
-  const { error } = await sb.from('personel').delete().eq('id', id);
-  if (error) toast(/foreign key|violates/i.test(error.message || '') ? "Bu personelin geçmiş kayıtları olduğu için silinemiyor." : "Hata: " + error.message);
-  else { toast("Personel silindi.", "basari"); await logEkle("Personel Sildi", p?.ad_soyad || ''); adminTab('personel'); }
+// İcap Yönetimi 5.7
+function personelPanel57(kayit,sil) {
+ if (!kayit || mevcutPersonel?.rol!=='super_admin' || document.getElementById('personel57')) return;
+ const p={...kayit}, bagli=p.auth_user_id!=null;
+ if(sil && (bagli || p.rol==='super_admin' || String(p.id)===String(mevcutPersonel.id))) return toast('Bu kayıt korunuyor.');
+ const d=document.createElement('dialog');
+ d.id='personel57';
+ const sec=(liste,v)=>liste.map(([k,a])=>`<option value="${esc(k)}" ${String(v??'')===k?'selected':''}>${esc(a)}</option>`).join('');
+ const sat=(ad,icerik)=>`<label>${ad}${icerik}</label>`;
+ const renk=sil?'#ae202a':'#1558a3';
+ d.innerHTML=`<style>
+ #personel57{width:min(420px,94vw);box-sizing:border-box;max-height:91dvh;border:0;border-radius:20px;padding:20px;color:#17263c;background:white;overflow:auto;margin:auto;box-shadow:0 15px 60px #0003;text-align:left}
+ #personel57::backdrop{background:#0d20368c}
+ #personel57 label{display:block;font-size:13px;font-weight:700;margin-top:10px}
+ #personel57 input,#personel57 select{display:block;width:100%;box-sizing:border-box;border:1px solid #ccd6e2;border-radius:9px;padding:9px;color:#15263b;background:white;font-size:16px;margin-top:4px}
+ #personel57 input[readonly]{background:#eef2f6}
+ #personel57 button{flex:1;border:none;border-radius:10px;padding:12px 5px;font-size:15px;font-weight:700;cursor:pointer}
+ </style><form>
+ <strong style="font-size:20px">${sil?'Personel kaydını sil':'Personeli düzenle'}</strong>
+ <div style="margin:12px 0;padding:12px;background:#f1f5fa;border-radius:12px;overflow-wrap:anywhere">
+ <b>${esc(p.ad_soyad)}</b><br>${esc(p.email||'E-posta yok')}<br>${esc(p.vardiya?p.vardiya+'. vardiya':'Gündüz')} · ${bagli?'Hesap bağlı':'Hesap bağlı değil'}<br><small>Kayıt no ${esc(p.id)}</small></div>
+ ${sil?`<p>Yalnızca yukarıdaki kaydı kalıcı olarak silmek istiyor musun?</p>
+ <label style="display:flex;align-items:center;gap:9px"><input style="width:20px;height:20px" type="checkbox" required>Bu kaydın hatalı olduğunu doğruladım.</label>`:
+ sat('Ad soyad',`<input required name="ad" value="${esc(p.ad_soyad)}">`)+
+ sat(bagli?'E-posta (hesaba bağlı)':'E-posta',`<input name="mail" ${bagli?'readonly':'required type="email"'} value="${esc(p.email)}">`)+
+ sat('Sicil no',`<input name="sicil" value="${esc(p.sicil_no)}">`)+
+ sat('Vardiya',`<select name="vardiya">${sec([['','Gündüz'],['1','1. vardiya'],['2','2. vardiya'],['3','3. vardiya']],p.vardiya)}</select>`)+
+ sat('Kadro',`<select name="kadro">${sec([['','Seçiniz'],['isci','İşçi'],['memur','Memur']],p.kadro)}</select>`)}
+ <div role="alert" style="color:#a51e2a;font-weight:600;margin:12px 0"></div>
+ <div style="display:flex;gap:10px"><button type="button" style="background:#edf2f8;color:#243b56">Vazgeç</button><button style="background:${renk};color:white" type="submit">${sil?'Kaydı sil':'Kaydet'}</button></div></form>`;
+ document.body.appendChild(d);
+ const form=d.querySelector('form'),uyari=d.querySelector('[role=alert]');
+ let mesgul=false;
+ d.oncancel=e=>{if(mesgul)e.preventDefault()};
+ d.onclose=()=>d.remove();
+ d.querySelector('button').onclick=()=>d.close();
+ form.onsubmit=async e=>{
+ e.preventDefault();if(mesgul)return;
+ mesgul=true;uyari.textContent='İşlem sürüyor…';
+ const kilit=x=>form.querySelectorAll('button').forEach(b=>b.disabled=x);
+ kilit(true);
+ try{
+ if(sil){
+ const {data,error}=await sb.rpc('icap57_kayit_sil',{k_id:String(p.id),k_ad:p.ad_soyad,k_mail:p.email??null,k_vardiya:p.vardiya==null?null:String(p.vardiya),k_rol:p.rol});
+ if(error)throw error;
+ if(data!==String(p.id))throw Error('Silme doğrulanamadı. Listeyi yenileyin.');
+ }else{
+ const f=new FormData(form),ad=f.get('ad').trim(),email=f.get('mail').trim().toLowerCase();
+ if(!ad)throw Error('Ad soyad gerekli.');
+ const degis={ad_soyad:ad,sicil_no:f.get('sicil').trim()||null,vardiya:Number(f.get('vardiya'))||null};
+ if(f.get('kadro'))degis.kadro=f.get('kadro');
+ if(!bagli){
+ if(window._adminPersonelListesi.some(x=>x.id!==p.id && x.email?.trim().toLowerCase()===email))throw Error('Bu e-posta zaten kayıtlı.');
+ degis.email=email;
+ }
+ let q=sb.from('personel').update(degis).eq('id',p.id);
+ for(const alan of ['auth_user_id','ad_soyad','email','sicil_no','vardiya','kadro','rol'])q=p[alan]==null?q.is(alan,null):q.eq(alan,p[alan]);
+ const {data,error}=await q.select('id').single();
+ if(error)throw error;
+ if(String(data?.id)!==String(p.id))throw Error('Güncelleme doğrulanamadı.');
+ }
+ }catch(err){
+ uyari.textContent=err.code==='PGRST202'?'Önce İcap projesinde 1-ICAP.sql dosyasını çalıştırın.':err.code==='PGRST116'?'Kayıt değişmiş veya erişim yok. Listeyi yenileyin.':err.message||'İşlem doğrulanamadı. Listeyi yenileyin.';
+ mesgul=false;kilit(false);return;
+ }
+ d.close();
+ toast(sil?'Kayıt silindi.':'Personel güncellendi.','basari');
+ void logEkle(sil?'Personel Sildi':'Personel Düzenledi',p.ad_soyad+' · '+p.id);
+ const filtre=document.getElementById('adminVardiyaFiltre')?.value;
+ if(filtre){await adminTab('personel');const el=document.getElementById('adminVardiyaFiltre');if(el){el.value=filtre;filtrelePersonelListesi(filtre)}}
+ };
+ d.showModal();
 }
-
 async function ayarKaydet() {
   const yeniVardiya = parseInt(document.getElementById('ayarVardiya').value);
   if (![1, 2, 3].includes(yeniVardiya)) return toast("Vardiya 1, 2 veya 3 olabilir.");
