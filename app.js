@@ -1029,7 +1029,7 @@ async function raporModalAc() {
       <span class="icap-sec-bilgi"><b>${baslik}</b><br><small style="color:#64748b">${aciklama}</small></span></label>`;
   const html = `<div class="modal aktif" id="raporModal"><div class="modal-content">
     <h3>📊 Raporlama</h3>
-    <p class="alt-not">İstediğiniz raporları işaretleyin. Her rapor ayrı bir Excel dosyası olarak indirilir.</p>
+    <p class="alt-not">İstediğiniz raporları işaretleyin. Her rapor ayrı bir Excel dosyası olarak ${ivtsMobil?'hazırlanır':'indirilir'}.</p>
     <div class="form-satir">
       <div class="form-grup"><label>Başlangıç</label><input type="date" id="raporBaslangic" value="${ayBasi}"></div>
       <div class="form-grup"><label>Bitiş</label><input type="date" id="raporBitis" value="${bugun}"></div>
@@ -1043,12 +1043,14 @@ async function raporModalAc() {
         ${secenek('rpIzin', 'İzin Detay Raporu', 'Seçilen dönemdeki onaylı izin kayıtları (kişi bazlı)', false)}
       </div>
     </div>
-    <button type="button" class="btn btn-primary" id="rpIndirBtn" onclick="raporIndir()">⬇ Raporları İndir</button>
+    <button type="button" class="btn btn-primary" id="rpIndirBtn" onclick="raporIndir()">${ivtsMobil?'Raporları Oluştur':'⬇ Raporları İndir'}</button>
+    <div id="rpDosyalar60" aria-live="polite"></div>
     <button type="button" class="btn btn-link" onclick="document.getElementById('raporModal').remove()">Kapat</button>
   </div></div>`;
   document.body.insertAdjacentHTML('beforeend', html);
   raporPersonelListele();
   raporSecimGuncelle();
+  if(ivtsMobil) window.parent.postMessage({tip:'icap-rapor-kontrol60'},'https://necipkut.github.io');
 }
 window.raporPersonelListele = function () {
   const k = document.getElementById('rpKapsam')?.value, sel = document.getElementById('rpPersonel'); if (!sel) return;
@@ -1059,7 +1061,7 @@ window.raporSecimGuncelle = function () {
   const n = ['rpBakiye', 'rpIcap', 'rpIzin'].filter(id => document.getElementById(id)?.checked).length;
   document.querySelectorAll('#raporModal .icap-sec-satir').forEach(l => l.classList.toggle('secili', !!l.querySelector('input')?.checked));
   const b = document.getElementById('rpIndirBtn'); if (!b) return;
-  b.disabled = n === 0; b.innerText = n ? `⬇ ${n} Raporu İndir` : 'Rapor seçin';
+  b.disabled = n === 0 || b.dataset.hazirlaniyor==='1'; b.innerText = b.dataset.hazirlaniyor==='1'?'Hazırlanıyor…':n ? (ivtsMobil ? `${n} Raporu Oluştur` : `⬇ ${n} Raporu İndir`) : 'Rapor seçin';
 };
 
 function hizliAciklama(btn) {
@@ -2394,6 +2396,66 @@ async function raporKaydet(wb, dosyaAd) {
 }
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 
+// Excel dosyaları yalnızca bellekte tutulur. Kullanıcı her dosyayı ayrı dokunuşla kaydeder.
+const RAPOR_MIME60='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+let rpKabiliyet60=null, rpSira60=0;
+const rpBekleyen60=new Map();
+window.addEventListener('message', e=>{
+  if(!ivtsMobil||e.origin!=='https://necipkut.github.io'||e.source!==window.parent)return;
+  const d=e.data||{};
+  if(d.tip==='icap-rapor-kabiliyet60')rpKabiliyet60={android:d.android===true,hazir:d.hazir===true};
+  if(d.tip==='icap-rapor-sonuc60'){
+    const x=rpBekleyen60.get(d.istek);
+    if(x){rpBekleyen60.delete(d.istek);clearTimeout(x.zaman);x.resolve(d);}
+  }
+});
+function rpKullanici60(sahip,modal) {
+  return raporYetkili() && mevcutPersonel?.auth_user_id===sahip && document.getElementById('raporModal')===modal;
+}
+function rpNativeKaydet60(file,sahip) {
+  return file.arrayBuffer().then(veri=>new Promise(resolve=>{
+    const istek=String(++rpSira60);
+    const zaman=setTimeout(()=>{rpBekleyen60.delete(istek);resolve({hata:'Kaydetme sonucu alınamadı. Dosyalar uygulamasını kontrol edin.'});},180000);
+    rpBekleyen60.set(istek,{resolve,zaman});
+    window.parent.postMessage({tip:'icap-rapor-kaydet60',istek,kim:sahip,ad:file.name,veri},'https://necipkut.github.io',[veri]);
+  }));
+}
+function rpDosyaGoster60(file,sahip,modal,logDetay) {
+  const panel=modal.querySelector('#rpDosyalar60');
+  const satir=document.createElement('div');
+  satir.style.cssText='padding:10px;margin-top:8px;border:1px solid #d4dde7;border-radius:10px;overflow-wrap:anywhere';
+  const isim=document.createElement('strong');isim.textContent=file.name;
+  const btn=document.createElement('button');btn.type='button';btn.className='btn btn-primary';btn.style.marginTop='8px';btn.textContent='Excel dosyasını kaydet';
+  const durum=document.createElement('small');durum.style.display='block';durum.setAttribute('role','status');
+  satir.append(isim,btn,durum);panel.append(satir);
+  btn.onclick=async()=>{
+    if(!rpKullanici60(sahip,modal))return toast('Rapor oturumu değişti. Yeniden oluşturun.');
+    btn.disabled=true;
+    try{
+      if(ivtsMobil&&rpKabiliyet60?.android){
+        if(!rpKabiliyet60.hazir){durum.textContent='Android dosya kaydetme bileşeni için uygulama güncellemesi gerekiyor. İcap Takip ayrı tarayıcıda kullanılabilir.';return;}
+        const r=await rpNativeKaydet60(file,sahip);
+        if(!rpKullanici60(sahip,modal))return;
+        if(r.kaydedildi){durum.textContent='Dosya kaydedildi.';await logEkle('Rapor İndirdi',logDetay);}
+        else durum.textContent=r.iptal?'Kaydetme iptal edildi.':r.hata||'Dosya kaydedilemedi.';
+      }else if(ivtsMobil&&navigator.share&&navigator.canShare?.({files:[file]})){
+        // Kullanıcı dokunuşu ile iOS/uyumlu telefonların paylaşım / Dosyalara Kaydet penceresi.
+        await navigator.share({files:[file]});
+        if(rpKullanici60(sahip,modal)){durum.textContent='Dosya paylaşım işlemi tamamlandı.';await logEkle('Rapor Paylaştı',logDetay);}
+      }else{
+        // Normal tarayıcıda gerçek kullanıcı dokunuşu ve DOM'a ekli bağlantı.
+        const url=URL.createObjectURL(file), link=document.createElement('a');
+        link.href=url;link.download=file.name;link.style.display='none';
+        document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        durum.textContent='İndirme isteği gönderildi. Tarayıcınızın indirilenler bölümünü kontrol edin.';
+        await logEkle('Rapor İndirme İsteği',logDetay);
+      }
+    }catch(e){if(rpKullanici60(sahip,modal))durum.textContent=e?.name==='AbortError'?'Kaydetme/paylaşma iptal edildi.':'Dosya kaydedilemedi. Tekrar deneyin.';}
+    finally{btn.disabled=false;}
+  };
+}
+
 async function raporIndir() {
   if (!raporYetkili()) return toast("Rapor alma yetkiniz yok.");
   const bas = document.getElementById('raporBaslangic').value;
@@ -2402,6 +2464,9 @@ async function raporIndir() {
   if (bas > bit) return toast("Başlangıç tarihi bitişten sonra olamaz.");
   const sec = { bakiye: document.getElementById('rpBakiye').checked, icap: document.getElementById('rpIcap').checked, izin: document.getElementById('rpIzin').checked };
   if (!sec.bakiye && !sec.icap && !sec.izin) return toast("En az bir rapor seçin.");
+  const rpModal60=document.getElementById('raporModal'), rpBtn60=document.getElementById('rpIndirBtn');
+  const rpSahip60=mevcutPersonel?.auth_user_id;
+  if (!rpSahip60 || !rpModal60 || !rpBtn60 || rpBtn60.dataset.hazirlaniyor==='1') return;
 
   const kapsam = document.getElementById('rpKapsam').value, kisiId = document.getElementById('rpPersonel').value;
   let kisiler = raporPersonelleri.filter(p => kapsam === 'tum' || (kapsam === 'gunduz' ? !p.vardiya : String(p.vardiya) === String(kapsam)));
@@ -2419,6 +2484,8 @@ async function raporIndir() {
   const dosyaSon = `${dosyaAdiTemiz(kapsamEtiket)}`;
 
   try {
+    rpBtn60.dataset.hazirlaniyor='1'; raporSecimGuncelle();
+    rpModal60.querySelector('#rpDosyalar60').replaceChildren();
     toast("Raporlar hazırlanıyor...", "basari");
     await exceljsYukle();
     const basISO = new Date(bas + "T00:00:00").toISOString(), bitISO = new Date(bit + "T23:59:59").toISOString();
@@ -2511,11 +2578,26 @@ async function raporIndir() {
       dosyalar.push([wb, `Izin_Detay_Raporu_${bas}_${bit}_${dosyaSon}.xlsx`]);
     }
 
-    for (let i = 0; i < dosyalar.length; i++) { await raporKaydet(dosyalar[i][0], dosyalar[i][1]); if (i < dosyalar.length - 1) await bekle(900); }
-    document.getElementById('raporModal')?.remove();
-    toast(dosyalar.length > 1 ? `${dosyalar.length} rapor indirildi. Birden fazla dosya için tarayıcı izin isterse "İzin ver"e dokunun.` : "Rapor indirildi.", "basari");
-    await logEkle("Rapor İndirdi", `${dosyalar.map(d => d[1].split('_')[0]).join(', ')} · ${kapsamEtiket} · ${bas} – ${bit}`);
-  } catch (e) { toast("Rapor oluşturulamadı: " + (e.message || e)); }
+    if(!ivtsMobil){
+      // Ayrı İcap Takip sayfasında çalışan indirme akışı aynen korunur.
+      if(!rpKullanici60(rpSahip60,rpModal60))return;
+      for (let i = 0; i < dosyalar.length; i++) { await raporKaydet(dosyalar[i][0], dosyalar[i][1]); if (i < dosyalar.length - 1) await bekle(900); }
+      document.getElementById('raporModal')?.remove();
+      toast(dosyalar.length > 1 ? `${dosyalar.length} rapor indirildi. Birden fazla dosya için tarayıcı izin isterse "İzin ver"e dokunun.` : "Rapor indirildi.", "basari");
+      await logEkle("Rapor İndirdi", `${dosyalar.map(d => d[1].split('_')[0]).join(', ')} · ${kapsamEtiket} · ${bas} – ${bit}`);
+      return;
+    }
+    const hazir=[];
+    for(const [wb,ad] of dosyalar){
+      if(!rpKullanici60(rpSahip60,rpModal60))return;
+      const buf=await wb.xlsx.writeBuffer();
+      hazir.push(new File([buf],ad,{type:RAPOR_MIME60}));
+    }
+    if(!rpKullanici60(rpSahip60,rpModal60))return;
+    hazir.forEach(file=>rpDosyaGoster60(file,rpSahip60,rpModal60,`${file.name.split('_')[0]} · ${kapsamEtiket} · ${bas} – ${bit}`));
+    toast('Excel hazır. Kaydetmek istediğiniz dosyanın düğmesine dokunun.','basari');
+  } catch (e) { if(rpKullanici60(rpSahip60,rpModal60))toast("Rapor oluşturulamadı: " + (e.message || e)); }
+  finally { if(document.getElementById('raporModal')===rpModal60){delete rpBtn60.dataset.hazirlaniyor;raporSecimGuncelle();} }
 }
 
 // ---------- YEDEKLEME / GERİ YÜKLEME ----------
@@ -2633,6 +2715,7 @@ baglantiDurumu();
       const { data, error } = await sb.auth.setSession({access_token: d.access_token, refresh_token: d.refresh_token});
       if (error || !data.session) throw error || new Error('Oturum yok');
       if (mevcutPersonel && mevcutPersonel.auth_user_id !== data.user.id) {
+        document.getElementById('raporModal')?.remove();
         mevcutPersonel = null;
         if (realtimeKanal) await sb.removeChannel(realtimeKanal);
         realtimeKanal = null;
