@@ -311,7 +311,17 @@ textarea{min-height:76px;margin-bottom:12px;resize:vertical}
 .nobet-chip.aktif::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#2ee59d;border:2px solid #fff;animation:nabiz 1.8s infinite}
 
 /* ---------- İCAP GÖREVLİ PERSONEL PANELİ ---------- */
-.ekip-panel{padding:16px}
+.ekip-panel{padding:16px;background:#163b56;border:1px solid #214e6c;box-shadow:0 5px 16px #173b5626}
+.ekip-panel .panel-ust{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #ffffff30}
+.ekip-panel .panel-baslik{color:#fff;font-size:16px;font-weight:800}
+.ekip-panel .panel-alt{color:#d1e3f3}
+.ekip-panel .panel-ikon{background:#dcecff;color:#1d4ed8;box-shadow:none}
+.ekip-panel .panel-ikon svg{stroke:#1d4ed8}
+.ekip-panel .panel-ust .rozet{background:#d9f7ed;color:#11634c}
+.ekip-panel .ekip-kart{background:#f5f8fc;border-color:#dbe5f1}
+.ekip-panel .ekip-bos{background:#eff5fb;color:#254861;border-color:#c3d6e8}
+.ekip-panel .ekip-degistir{background:#2563eb;border:1px solid #427bf0;box-shadow:none}
+.ekip-panel [data-ekip52-gonder]{box-shadow:none}
 .panel-ust{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .panel-ust-metin{flex:1;min-width:0}
 .panel-baslik{font-size:15px;font-weight:800;letter-spacing:-.2px}
@@ -1375,7 +1385,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 </div>
 
 <script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=20261225-604"></script>
+<script src="app.js?v=20261226-606"></script>
 <script>
   // PWA Service Worker Kaydı (PWABuilder için gerekli)
   if ('serviceWorker' in navigator) {

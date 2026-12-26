@@ -612,7 +612,7 @@ async function ekip52Bagla(el,ekipler){
  const yenile=()=>{
   const adet=ekip52Secili.size;
   button.disabled=ekip52Mesgul||adet===0;
-  button.textContent=ekip52Mesgul?'Çağrı gönderiliyor…':adet?'İCAP ÇAĞRISI YAP ('+adet+' kişi)':'ÇAĞRILACAK PERSONELİ SEÇ';
+  button.textContent=ekip52Mesgul?'Çağrı gönderiliyor…':adet?'İcap Personeli Çağrısı Yap ('+adet+' kişi)':'İcap Personeli Çağrısı Yap';
  };
  for(const n of nodes){
   const key=n.dataset.ekip52Kisi,x=kisiler.get(key),d=x&&durum[x.personel_id];
@@ -806,7 +806,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         ${ekipSayi > 0 ? `<span class="rozet r-yesil">${ekipSayi} ekip</span>` : ''}</div>
       ${secilenlerHtml}
       ${ekipSayi ? '<button type="button" disabled data-ekip52-gonder style="display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:10px;border:0;border-radius:12px;background:#b51624;font:700 15px system-ui;color:white;cursor:pointer">Çağrı kontrol ediliyor…</button>' : ''}
-      ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>${ekipSayi > 0 ? 'Görevli Personeli Değiştir' : 'Görevli Personel Seç'}</span></button>`}
+      ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>İcap Görevli Personel Seç</span></button>`}
     </div>`;
   }
 
