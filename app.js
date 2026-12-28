@@ -590,6 +590,49 @@ async function panelYukleIc() {
 
 // ---------- ROL BAZLI İÇERİK ----------
 
+// 6.2.0 — association only for the 3 new reminders. No duty starts/ends from here.
+async function ivts620VakaSec(sahip){
+ const kim=mevcutPersonel?.auth_user_id;
+ if(!kim||window.parent===window) return null;
+ const origin='https://necipkut.github.io';
+ const istek=crypto.randomUUID();
+ const data=await new Promise(resolve=>{
+   let timer;
+   const bitir=x=>{clearTimeout(timer);window.removeEventListener('message',al);resolve(x)};
+   const al=e=>{
+     const d=e.data||{};
+     if(e.origin!==origin||e.source!==window.parent||d.tip!=='ivts620-vaka-cevap'||d.istek!==istek||d.kim!==kim)return;
+     if(!Array.isArray(d.ids)||d.ids.length>100||d.ids.some(x=>typeof x!=='string'||!/^\d{1,20}$/.test(x)))return bitir(null);
+     bitir(d);
+   };
+   window.addEventListener('message',al);
+   timer=setTimeout(()=>bitir(null),1800);
+   try{window.parent.postMessage({tip:'ivts620-vaka-iste',istek,kim},origin)}catch{bitir(null)}
+ });
+ if(mevcutPersonel?.id!==sahip)return undefined;
+ if(!data?.ids.length)return null;
+ // Explicit choice. Never guess when multiple cases exist.
+ return await new Promise(resolve=>{
+  const shade=document.createElement('div');shade.className='modal';shade.style.cssText='position:fixed;inset:0;background:#0f172a99;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const box=document.createElement('div');box.style.cssText='width:min(100%,400px);background:#fff;color:#17202b;border-radius:18px;padding:20px;box-shadow:0 10px 40px #0004';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','İlgili vaka');
+  const h=document.createElement('h3');h.textContent='İlgili Vaka';
+  const p=document.createElement('p');p.textContent='Görev tamamlanınca doğru personele hatırlatma gönderilmesi için vakayı seçin.';
+  const select=document.createElement('select');select.setAttribute('aria-label','İlgili vaka');select.style.cssText='width:100%;min-height:48px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;background:white;color:#17202b';
+  const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)};
+  option('','Vaka seçin');for(const id of [...new Set(data.ids)])option(id,'Vaka #'+id);
+  option('bagimsiz','Vaka bağlantısı olmadan çağır');
+  select.value=data.ids.includes(data.onerilen)?data.onerilen:data.ids.length===1?data.ids[0]:'';
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:14px';
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Vazgeç';cancel.style.cssText='flex:1;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:white;color:#17202b;font-weight:700';
+  const ok=document.createElement('button');ok.type='button';ok.textContent='Devam';ok.style.cssText='flex:1;padding:12px;border:0;border-radius:10px;background:#17653f;color:white;font-weight:700';
+  const bitir=x=>{clearInterval(watch);shade.remove();resolve(x)};
+  const watch=setInterval(()=>{if(mevcutPersonel?.id!==sahip||!shade.isConnected)bitir(undefined)},300);
+  cancel.onclick=()=>bitir(undefined);ok.onclick=()=>{if(select.value)bitir(select.value==='bagimsiz'?null:select.value)};
+  const kontrol=()=>{ok.disabled=!select.value;ok.style.opacity=ok.disabled?'.5':'1'};select.onchange=kontrol;kontrol();
+  actions.append(cancel,ok);box.append(h,p,select,actions);shade.append(box);document.body.append(shade);select.focus();
+ });
+}
+
 // Versiyon 5.2 • Personel bazında icap çağrısı.
 let ekip52Sahip=null, ekip52Mesgul=false;
 const ekip52Secili=new Map();
@@ -651,19 +694,26 @@ async function ekip52Bagla(el,ekipler){
   if(ekip52Mesgul||!button.isConnected||mevcutPersonel?.id!==sahip)return;
   const secim=[...ekip52Secili.values()];
   if(!secim.length||secim.length>4||new Set(secim.map(x=>x.personel_id)).size!==secim.length)return;
-  if(!confirm(secim.map(x=>x.ad+' ('+x.v+'. Vardiya)').join('\n')+'\n\nSeçilen personel için tüm aktif personelin kayıtlı cihazlarına çağrı bildirimi gönderilsin mi? Görev süresi başlamaz.'))return;
   ekip52Mesgul=true;yenile();nodes.forEach(n=>{n.disabled=true});
+  let denendi=false;
   try{
+   const vaka=await ivts620VakaSec(sahip);
+   if(vaka===undefined||mevcutPersonel?.id!==sahip)return;
+   const ilgili=vaka?'İlgili vaka: #'+vaka:'Vaka bağlantısı yok; otomatik sonlandırma hatırlatması gönderilmez.';
+   if(!confirm(secim.map(x=>x.ad+' ('+x.v+'. Vardiya)').join('\n')+'\n\n'+ilgili+'\n\nSeçilen personel için tüm aktif personelin kayıtlı cihazlarına çağrı bildirimi gönderilsin mi? Görev süresi başlamaz.'))return;
+   denendi=true;
    const session=(await sb.auth.getSession()).data?.session;
    if(!session?.access_token){toast('Oturum doğrulanamadı. Çağrı gönderilmedi.');return}
-   const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/ivts-icap-cagri',{
+   if(mevcutPersonel?.id!==sahip||session.user?.id!==mevcutPersonel?.auth_user_id)return;
+   const endpoint=vaka?'ivts-icap-cagri-vaka':'ivts-icap-cagri';
+   const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/'+endpoint,{
     method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify({secim}),signal:AbortSignal.timeout(45000)
+    body:JSON.stringify(vaka?{secim,vaka_no:vaka}:{secim}),signal:AbortSignal.timeout(45000)
    });
    const result=await response.json();
    toast(result.msg||'Çağrı sonucu alınamadı.',response.ok?'bilgi':'hata');
   }catch{toast('Çağrı sonucu belirsiz. Ekibi ayrıca teyit edin.')}
-  finally{ekip52Secili.clear();ekip52Mesgul=false;panelYukleGecikmeli()}
+  finally{if(denendi)ekip52Secili.clear();ekip52Mesgul=false;panelYukleGecikmeli()}
  };
 }
 
