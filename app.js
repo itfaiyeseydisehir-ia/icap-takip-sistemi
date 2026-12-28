@@ -593,7 +593,7 @@ async function panelYukleIc() {
 // 6.2.0 — association only for the 3 new reminders. No duty starts/ends from here.
 async function ivts620VakaSec(sahip){
  const kim=mevcutPersonel?.auth_user_id;
- if(!kim||window.parent===window) return null;
+ if(!kim||window.parent===window||typeof globalThis.crypto?.randomUUID!=='function') return null;
  const origin='https://necipkut.github.io';
  const istek=crypto.randomUUID();
  const data=await new Promise(resolve=>{
@@ -611,26 +611,12 @@ async function ivts620VakaSec(sahip){
  });
  if(mevcutPersonel?.id!==sahip)return undefined;
  if(!data?.ids.length)return null;
- // Explicit choice. Never guess when multiple cases exist.
- return await new Promise(resolve=>{
-  const shade=document.createElement('div');shade.className='modal';shade.style.cssText='position:fixed;inset:0;background:#0f172a99;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-  const box=document.createElement('div');box.style.cssText='width:min(100%,400px);background:#fff;color:#17202b;border-radius:18px;padding:20px;box-shadow:0 10px 40px #0004';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','İlgili vaka');
-  const h=document.createElement('h3');h.textContent='İlgili Vaka';
-  const p=document.createElement('p');p.textContent='Görev tamamlanınca doğru personele hatırlatma gönderilmesi için vakayı seçin.';
-  const select=document.createElement('select');select.setAttribute('aria-label','İlgili vaka');select.style.cssText='width:100%;min-height:48px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;background:white;color:#17202b';
-  const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)};
-  option('','Vaka seçin');for(const id of [...new Set(data.ids)])option(id,'Vaka #'+id);
-  option('bagimsiz','Vaka bağlantısı olmadan çağır');
-  select.value=data.ids.includes(data.onerilen)?data.onerilen:data.ids.length===1?data.ids[0]:'';
-  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:14px';
-  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Vazgeç';cancel.style.cssText='flex:1;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:white;color:#17202b;font-weight:700';
-  const ok=document.createElement('button');ok.type='button';ok.textContent='Devam';ok.style.cssText='flex:1;padding:12px;border:0;border-radius:10px;background:#17653f;color:white;font-weight:700';
-  const bitir=x=>{clearInterval(watch);shade.remove();resolve(x)};
-  const watch=setInterval(()=>{if(mevcutPersonel?.id!==sahip||!shade.isConnected)bitir(undefined)},300);
-  cancel.onclick=()=>bitir(undefined);ok.onclick=()=>{if(select.value)bitir(select.value==='bagimsiz'?null:select.value)};
-  const kontrol=()=>{ok.disabled=!select.value;ok.style.opacity=ok.disabled?'.5':'1'};select.onchange=kontrol;kontrol();
-  actions.append(cancel,ok);box.append(h,p,select,actions);shade.append(box);document.body.append(shade);select.focus();
- });
+ // 6.2.0 düzeltmesi: ek pencere/Devam butonu yok.
+ // Vaka kartından geçildiyse o vaka; aksi halde yalnız tek açık vaka.
+ // Birden fazla açık vakada bağlam yoksa tahminde bulunma, eski çağrıyı sürdür.
+ const ids=[...new Set(data.ids)];
+ if(typeof data.onerilen==='string'&&ids.includes(data.onerilen))return data.onerilen;
+ return ids.length===1?ids[0]:null;
 }
 
 // Versiyon 5.2 • Personel bazında icap çağrısı.
@@ -699,19 +685,32 @@ async function ekip52Bagla(el,ekipler){
   try{
    const vaka=await ivts620VakaSec(sahip);
    if(vaka===undefined||mevcutPersonel?.id!==sahip)return;
-   const ilgili=vaka?'İlgili vaka: #'+vaka:'Vaka bağlantısı yok; otomatik sonlandırma hatırlatması gönderilmez.';
+   const ilgili=vaka?'Otomatik ilgili vaka: #'+vaka:'Vaka bağlantısı yok; vakaya bağlı sonlandırma hatırlatması gönderilmez.';
    if(!confirm(secim.map(x=>x.ad+' ('+x.v+'. Vardiya)').join('\n')+'\n\n'+ilgili+'\n\nSeçilen personel için tüm aktif personelin kayıtlı cihazlarına çağrı bildirimi gönderilsin mi? Görev süresi başlamaz.'))return;
    denendi=true;
    const session=(await sb.auth.getSession()).data?.session;
    if(!session?.access_token){toast('Oturum doğrulanamadı. Çağrı gönderilmedi.');return}
    if(mevcutPersonel?.id!==sahip||session.user?.id!==mevcutPersonel?.auth_user_id)return;
-   const endpoint=vaka?'ivts-icap-cagri-vaka':'ivts-icap-cagri';
-   const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/'+endpoint,{
-    method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify(vaka?{secim,vaka_no:vaka}:{secim}),signal:AbortSignal.timeout(45000)
-   });
-   const result=await response.json();
-   toast(result.msg||'Çağrı sonucu alınamadı.',response.ok?'bilgi':'hata');
+   const gonder=async(vakaNo)=>{
+    const endpoint=vakaNo?'ivts-icap-cagri-vaka':'ivts-icap-cagri';
+    const response=await fetch('https://gnufozcowbsrhcxbwhkf.supabase.co/functions/v1/'+endpoint,{
+     method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify(vakaNo?{secim,vaka_no:vakaNo}:{secim}),signal:AbortSignal.timeout(45000)
+    });
+    return {response,result:await response.json()};
+   };
+   let {response,result}=await gonder(vaka);
+   // Sadece Edge'in kayıt/gönderim ÖNCESİ verdiği iki kesin vaka reddinde
+   // eski akışa dön. Belirsiz ağ/gönderim/SQL hatasında asla yeniden çağırma.
+   let baglantiYok=false;
+   if(vaka&&response.status===409&&[
+    'İlgili açık vaka veya vaka yetkiniz doğrulanamadı. Çağrı gönderilmedi.',
+    'Vaka artık açık veya erişilebilir değil. Çağrı gönderilmedi.'
+   ].includes(result?.msg)&&mevcutPersonel?.id===sahip&&session.user?.id===mevcutPersonel?.auth_user_id){
+    baglantiYok=true;
+    ({response,result}=await gonder(null));
+   }
+   toast((result.msg||'Çağrı sonucu alınamadı.')+(baglantiYok?' Vaka doğrulanamadığı için bağlantısız çağrı kullanıldı.':''),response.ok?'bilgi':'hata');
   }catch{toast('Çağrı sonucu belirsiz. Ekibi ayrıca teyit edin.')}
   finally{if(denendi)ekip52Secili.clear();ekip52Mesgul=false;panelYukleGecikmeli()}
  };
