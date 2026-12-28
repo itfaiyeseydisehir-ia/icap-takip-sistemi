@@ -442,6 +442,21 @@ async function panelYukle() {
 }
 const _iptalEdilenEkipler = new Set();
 
+// 6.1.5 — Her aktif personelin hareket özetini oku. Eski RLS'yi aşarak
+// özel açıklama açılmaz; yalnız zaten okunabilen kayıt ayrıntıları korunur.
+async function ivts615LogOku() {
+  const sahip=mevcutPersonel?.id;
+  const [eski, ortak]=await Promise.all([
+    sb.from('log_kayitlari').select('*').order('ne_zaman',{ascending:false}).limit(10),
+    sb.rpc('ivts615_sistem_hareketleri')
+  ]);
+  if(!sahip||mevcutPersonel?.id!==sahip)return {data:[],error:null};
+  if(ortak.error)return eski; // önceki çalışma korunur
+  const birlesik=new Map((ortak.data||[]).map(l=>[String(l.id),l]));
+  if(!eski.error)for(const l of eski.data||[])birlesik.set(String(l.id),l);
+  return {data:[...birlesik.values()].sort((a,b)=>Date.parse(b.ne_zaman)-Date.parse(a.ne_zaman)).slice(0,10),error:null};
+}
+
 async function panelYukleIc() {
   if (!mevcutPersonel) return;
   const kid = mevcutPersonel.id;
@@ -453,7 +468,7 @@ async function panelYukleIc() {
     sb.from('icap_gorevleri').select('*').eq('personel_id', kid).eq('durum', 'onaylandi').order('baslama_zamani', { ascending: false }),
     sb.from('icap_gorevleri').select('*').eq('personel_id', kid).eq('durum', 'onay_bekliyor').order('baslama_zamani', { ascending: false }),
     sb.from('icap_izin_talepleri').select('*').eq('personel_id', kid).eq('durum', 'onaylandi').order('izin_tarihi', { ascending: false }),
-    sb.from('log_kayitlari').select('*').order('ne_zaman', { ascending: false }).limit(10)
+    ivts615LogOku()
   ]);
   if (rAktif.error && /fetch|network/i.test(rAktif.error.message || '')) throw rAktif.error;
   if (!mevcutPersonel) return; // yükleme sırasında çıkış yapıldıysa
@@ -950,6 +965,7 @@ function panelAc(kaynakId, baslik) {
   </div></div>`;
   document.body.insertAdjacentHTML('beforeend', html);
   panelYenile();
+  if(kaynakId==='logPenceresi') panelYukleGecikmeli(0);
   if (navigator.vibrate) navigator.vibrate(10);
 }
 
