@@ -870,7 +870,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         ${ekipSayi > 0 ? `<span class="rozet r-yesil">${ekipSayi} ekip</span>` : ''}</div>
       ${secilenlerHtml}
       ${ekipSayi ? '<button type="button" disabled data-ekip52-gonder style="display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:10px;border:0;border-radius:12px;background:#b51624;font:700 15px system-ui;color:white;cursor:pointer">Çağrı kontrol ediliyor…</button>' : ''}
-      ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>İcap Görevli Personel Seç</span></button>`}
+      ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>İcap Görevli Personel Değiştir</span></button>`}
     </div>`;
   }
 
