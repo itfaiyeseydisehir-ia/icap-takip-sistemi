@@ -656,7 +656,7 @@ async function ekip52Bagla(el,ekipler){
  const yenile=()=>{
   const adet=ekip52Secili.size;
   button.disabled=ekip52Mesgul||adet===0;
-  button.textContent=ekip52Mesgul?'Çağrı gönderiliyor…':adet?'İcap Personeli Çağrısı Yap ('+adet+' kişi)':'İcap Personeli Çağrısı Yap';
+  button.textContent=ekip52Mesgul?'Çağrı gönderiliyor…':adet?'İcap Görevi Çağrısı Yap ('+adet+' kişi)':'İcap Görevi Çağrısı Yap';
  };
  for(const n of nodes){
   const key=n.dataset.ekip52Kisi,x=kisiler.get(key),d=x&&durum[x.personel_id];
