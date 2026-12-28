@@ -847,15 +847,10 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     } else { bHtml = '<div class="bos">Onay bekleyen icap yok.</div>'; }
     html += `<div class="kart" id="onayIcapKart">${baslikHtml('⏳', 'Onay Bekleyen İcaplar', bekleyenler && bekleyenler.length ? `<span class="rozet r-turuncu">${bekleyenler.length}</span>` : '')}${bHtml}</div>`;
 
-    // Yetki filtresi istemcide yapılır (gömülü tablo + "or" filtresi PostgREST'te güvenilir çalışmıyordu)
-    // Vardiya çavuşu: kendi vardiyasındaki Er/Şoför'ün eksi olmayan talepleri (kendi talebi ve diğer çavuşlar hariç)
-    // Grup Amiri / Süper Admin: eksi bakiyeli talepler + gündüz personeli + vardiya çavuşları + grup amirleri
+    // 6.1.6: Eksi/normal bakiye ve vardiya ayrımı olmadan izin kararları yalnız Grup Amiri.
+    if (rol === 'grup_amiri') {
     let { data: izinler } = await sb.from('icap_izin_talepleri').select('*, personel:personel_id(ad_soyad, vardiya, rol, kadro)').eq('durum', 'onay_bekliyor').order('izin_tarihi', { ascending: true });
-    izinler = (izinler || []).filter(b => b.personel).filter(b => {
-      const pr = b.personel.rol;
-      if (rol === 'vardiya_cavusu') return String(b.personel.vardiya) === String(mevcutPersonel.vardiya) && !b.eksi_bakiye_mi && b.personel_id !== mevcutPersonel.id && !['vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(pr);
-      return b.eksi_bakiye_mi || ['gunduz_85', 'gunduz_816', 'vardiya_cavusu', 'grup_amiri', 'super_admin'].includes(pr) || !b.personel.vardiya;
-    });
+    izinler = (izinler || []).filter(b => b.personel);
     let iHtml = '';
     
     if (izinler && izinler.length > 0) {
@@ -904,6 +899,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
       }
     } else { iHtml = '<div class="bos">Onay bekleyen izin talebi yok.</div>'; }
     html += `<div class="kart" id="onayIzinKart">${baslikHtml('📅', 'Onay Bekleyen İzinler', izinler && izinler.length ? `<span class="rozet r-mor">${izinler.length}</span>` : '')}${iHtml}</div>`;
+    }
   }
 
   el.innerHTML = html;
@@ -994,7 +990,7 @@ function hizliIslemleriCiz(rol, bekleyenSayi) {
     const icapSay = document.querySelectorAll('#onayIcapKart .onay-item').length;
     const izinSay = document.querySelectorAll('#onayIzinKart .onay-item').length;
     ekle('a-turuncu', IKON.onay, 'İcap Onayları', "panelAc('onayIcapKart','Onay Bekleyen İcaplar')", icapSay);
-    ekle('a-kehribar', IKON.izinOnay, 'İzin Onayları', "panelAc('onayIzinKart','Onay Bekleyen İzinler')", izinSay);
+    if (rol === 'grup_amiri') ekle('a-kehribar', IKON.izinOnay, 'İzin Onayları', "panelAc('onayIzinKart','Onay Bekleyen İzinler')", izinSay);
     ekle('a-pembe', IKON.rapor, 'Raporlar', 'raporModalAc()');
     ekle('a-yesil', IKON.rapor, 'Memur Çizelgesi', 'cizelgeListeAc()');
   }
@@ -1302,6 +1298,7 @@ async function icapBitirIc(id, manuelBitis) {
 
 function onayla(id, tip) { return tekSefer('onay' + id, () => onaylaIc(id, tip)); }
 async function onaylaIc(id, tip) {
+  if (tip === 'izin' && mevcutPersonel?.rol !== 'grup_amiri') return toast('İcap izinlerini yalnız Grup Amiri onaylayabilir veya reddedebilir.');
   const tablo = tip === 'icap' ? 'icap_gorevleri' : 'icap_izin_talepleri';
   const guncelle = { durum: 'onaylandi', onaylayan_id: mevcutPersonel.id, onay_zamani: new Date().toISOString() };
   
@@ -1316,12 +1313,14 @@ async function onaylaIc(id, tip) {
 }
 
 function reddet(id, tip) {
+  if (tip === 'izin' && mevcutPersonel?.rol !== 'grup_amiri') return toast('İcap izinlerini yalnız Grup Amiri onaylayabilir veya reddedebilir.');
   const sebep = prompt("Red sebebi (personel bu açıklamayı görür):");
   if (sebep === null) return;
   if (!sebep.trim()) return toast("Lütfen red sebebini yazın.");
   return tekSefer('red' + id, () => reddetIc(id, tip, sebep.trim()));
 }
 async function reddetIc(id, tip, sebep) {
+  if (tip === 'izin' && mevcutPersonel?.rol !== 'grup_amiri') return toast('İcap izinlerini yalnız Grup Amiri onaylayabilir veya reddedebilir.');
   const tablo = tip === 'icap' ? 'icap_gorevleri' : 'icap_izin_talepleri';
   const { data: guncellenen, error } = await sb.from(tablo).update({ durum: 'reddedildi', onaylayan_id: mevcutPersonel.id, red_sebebi: sebep }).eq('id', id).eq('durum', 'onay_bekliyor').select('id');
   if (error) return toast("Reddedilemedi: " + error.message);
@@ -1834,7 +1833,7 @@ async function izinTalepEtIc() {
   const cakisanlar = await izinCakismalariGetir(mevcutPersonel.id, mevcutPersonel.vardiya, tarih, toplamDk);
   if (cakisanlar.length) {
     const ad = cakisanlar.map(x => `• ${x.personel.ad_soyad} (${tarihTR(x.izin_tarihi)}${x.durum === 'onaylandi' ? ', onaylı' : ', onay bekliyor'})`).join('\n');
-    if (!confirm(`⚠️ ÇAKIŞMA: Aynı vardiyadan şu personel bu tarihlerde izinli/izin talebinde:\n\n${ad}\n\nYine de talep gönderilsin mi? (Vardiya çavuşu çakışmayı görerek karar verecek.)`)) return;
+    if (!confirm(`⚠️ ÇAKIŞMA: Aynı vardiyadan şu personel bu tarihlerde izinli/izin talebinde:\n\n${ad}\n\nYine de talep gönderilsin mi? (Grup amiri çakışmayı görerek karar verecek.)`)) return;
   }
 
   if (eksiMi && mevcutPersonel.rol !== 'grup_amiri' && mevcutPersonel.rol !== 'super_admin') {
@@ -1856,7 +1855,7 @@ async function izinTalepEtIc() {
   if (error) return toast("Talep gönderilemedi: " + error.message);
 
   document.getElementById('izinModal').remove();
-  toast("İzin talebiniz iletildi.", "basari");
+  toast("İzin talebiniz Grup Amiri onayına iletildi.", "basari");
   await logEkle("İzin Talebi Oluşturdu", isci ? `${toplamDk / IZIN_GUN_DK} gün` : dkYaz(toplamDk));
   panelYukle();
 }
