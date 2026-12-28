@@ -993,6 +993,7 @@ function hizliIslemleriCiz(rol, bekleyenSayi) {
     if (rol === 'grup_amiri') ekle('a-kehribar', IKON.izinOnay, 'İzin Onayları', "panelAc('onayIzinKart','Onay Bekleyen İzinler')", izinSay);
     ekle('a-pembe', IKON.rapor, 'Raporlar', 'raporModalAc()');
     ekle('a-yesil', IKON.rapor, 'Memur Çizelgesi', 'cizelgeListeAc()');
+    if (bakiyeYetki617()) ekle('a-lacivert', IKON.bakiye, 'Bakiye Yönetimi', 'bakiyeAc617()');
   }
   ekle('a-lacivert', IKON.log, 'Sistem Hareketleri', "panelAc('logPenceresi','Sistem Hareketleri')");
   if (yonetici) ekle('a-petrol', IKON.yedek, 'Buluta Yedekle', 'veriYedekle()');
@@ -1010,6 +1011,119 @@ function hizliIslemleriCiz(rol, bekleyenSayi) {
     <div class="hizli-islem-baslik">Hızlı İşlemler <span>${esc(rolGoster(rol))}</span></div>
     <div class="aksiyon-grid">${butonlar}</div>
   </div>`;
+}
+
+// 6.1.7 — Yetkili bakiye yönetimi. İzin akışı ve mevcut hesaplama değiştirilmez.
+const bakiyeYetki617 = () => mevcutPersonel?.aktif === true && (
+  mevcutPersonel.rol === 'grup_amiri' ||
+  (mevcutPersonel.rol === 'super_admin' && String(mevcutPersonel.ad_soyad||'').trim().replace(/[İı]/g,'i').toLowerCase()==='necip kut')
+);
+function bakiyeTr617(z){
+  const t=new Date(z);
+  return Number.isFinite(t.getTime())?new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}).format(t):'—';
+}
+function bakiyeInput617(z){
+  if(!z)return '';
+  const d=new Date(z);if(!Number.isFinite(d.getTime()))return '';
+  return new Date(d.getTime()+10800000).toISOString().slice(0,19);
+}
+function bakiyeISO617(z){
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(z||''))return null;
+  const d=new Date(z+'+03:00');return Number.isFinite(d.getTime())?d.toISOString():null;
+}
+let bakiyeSira617=0;
+function bakiyeKapat617(){
+  ++bakiyeSira617;document.getElementById('bakiye617')?.remove();
+}
+async function bakiyeAc617(){
+  if(!bakiyeYetki617())return toast('Bakiye yönetimi yetkiniz yok.');
+  if(document.getElementById('bakiye617'))return;
+  const sahip=mevcutPersonel.id;
+  const {data:yetki,error:yetkiHata}=await sb.rpc('ivts617_bakiye_yetki');
+  if(yetkiHata||yetki!==true)return toast('Bakiye yönetimi yetkisi doğrulanamadı.');
+  if(!bakiyeYetki617()||mevcutPersonel.id!==sahip||document.getElementById('bakiye617'))return;
+  const {data:kisiler,error}=await sb.from('personel').select('id,ad_soyad,kadro').eq('aktif',true).order('ad_soyad');
+  if(!bakiyeYetki617()||mevcutPersonel.id!==sahip||document.getElementById('bakiye617'))return;
+  if(error||!kisiler?.length)return toast('Personel listesi alınamadı.');
+  const m=document.createElement('div');m.className='modal aktif';m.id='bakiye617';
+  m.innerHTML=`<div class="modal-content" style="max-width:560px">
+    <div class="modal-baslik"><h3>İcap Bakiye Yönetimi</h3><button type="button" class="btn btn-outline btn-sm" data-kapat617>Kapat ✕</button></div>
+    <div class="form-grup"><label for="bakiyeKisi617">Personel</label><select id="bakiyeKisi617">${kisiler.map(p=>`<option value="${esc(p.id)}"${String(p.id)===String(sahip)?' selected':''}>${esc(p.ad_soyad)}</option>`).join('')}</select></div>
+    <div class="form-grup"><label for="bakiyeYil617">Bakiye yılı</label><input id="bakiyeYil617" type="number" min="2000" max="${bakiyeYili()}" value="${bakiyeYili()}" step="1"></div>
+    <div id="bakiyeGovde617" aria-live="polite"></div>
+    <div id="bakiyeForm617"></div>
+  </div>`;
+  document.body.appendChild(m);
+  const kisi=m.querySelector('#bakiyeKisi617'),yil=m.querySelector('#bakiyeYil617'),govde=m.querySelector('#bakiyeGovde617'),form=m.querySelector('#bakiyeForm617');
+  const halen=()=>m.isConnected&&bakiyeYetki617()&&mevcutPersonel.id===sahip;
+  let liste=[],mesai=null,mevcutKisi=null,yukleniyor=false;
+  const yenile=async()=>{
+    if(!halen()||yukleniyor)return;
+    const sıra=++bakiyeSira617;
+    form.replaceChildren();liste=[];mesai=null;mevcutKisi=null;
+    const p=kisiler.find(x=>String(x.id)===kisi.value),y=Number(yil.value);
+    if(!p||!Number.isInteger(y)||y<2000||y>bakiyeYili()){govde.textContent='Geçerli personel ve yıl seçin.';return;}
+    govde.textContent='Yükleniyor…';
+    let r;try{r=await sb.rpc('ivts617_bakiye_liste',{p_personel:String(p.id),p_yil:y});}catch(_){r={error:true};}
+    if(!halen()||sıra!==bakiyeSira617)return;
+    if(r.error||!Array.isArray(r.data?.icaplar)||!Array.isArray(r.data?.izinler)){govde.textContent='Bakiye bilgisi alınamadı.';return;}
+    mevcutKisi=p;liste=r.data.icaplar;
+    const bakiye=bakiyeHesapla(liste,r.data.izinler,p.kadro,y);
+    govde.innerHTML=`<div style="background:#e8f3f1;border:1px solid #b7ded5;border-radius:13px;padding:13px;margin:8px 0;color:#125647">
+      <div style="font-size:13px;font-weight:700">Kalan Bakiye</div><div style="font-size:25px;font-weight:800">${esc(dkYaz(bakiye.kalanDk))}</div>
+      <div style="font-size:12px;margin-top:5px">Toplam icap: ${esc(dkYaz(bakiye.toplamDk))} · Kullanılan izin: ${esc(dkYaz(bakiye.kullanilanDk))}</div></div>
+      <div style="font-weight:800;margin:12px 0 8px">Onaylı İcap Kayıtları</div>`+
+      (liste.length?liste.map((g,i)=>`<div style="border:1px solid #dce3e9;border-radius:12px;padding:12px;margin:8px 0">
+       <div style="font-weight:750">${esc(bakiyeTr617(g.baslama_zamani))} → ${esc(bakiyeTr617(g.bitis_zamani))}</div>
+       <div style="margin:6px 0;font-weight:700;color:#17624f">${esc(dkYaz(g.toplam_dakika))}</div>
+       ${g.bagli?'<div style="font-size:12px;color:#795400;background:#fff7db;padding:8px;border-radius:8px">🔒 İzin hesabına bağlı · düzenlenemez / silinemez</div>':
+          `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-outline btn-sm" type="button" data-duzenle617="${i}" style="margin:0;min-height:40px">Düzenle</button><button class="btn btn-outline btn-sm" type="button" data-sil617="${i}" style="margin:0;min-height:40px;color:#a4132c;border-color:#e4a5ac">Sil</button></div>`}</div>`).join(''):'<div class="bos">Bu yılda onaylı icap kaydı yok.</div>');
+  };
+  function formAc(index,tip){
+    if(!halen()||yukleniyor)return;
+    const g=liste[index];if(!g||g.bagli)return;
+    mesai={g,tip,kisi:mevcutKisi};
+    form.innerHTML=`<div style="border:1px solid #b8c9db;border-radius:12px;padding:12px;background:#f7f9fc;margin-top:14px">
+      <h3 style="font-size:16px">${tip==='sil'?'İcap Kaydını Sil':'İcap Kaydını Düzenle'}</h3>
+      <p style="font-size:13px;margin:8px 0">${esc(mevcutKisi.ad_soyad)} · ${esc(bakiyeTr617(g.baslama_zamani))} · ${esc(dkYaz(g.toplam_dakika))}</p>
+      ${tip==='duzenle'?`<div class="form-grup"><label for="bakiyeBas617">Başlama (Türkiye saati)</label><input id="bakiyeBas617" type="datetime-local" step="1" value="${esc(bakiyeInput617(g.baslama_zamani))}"></div>
+        <div class="form-grup"><label for="bakiyeBit617">Bitiş (Türkiye saati)</label><input id="bakiyeBit617" type="datetime-local" step="1" value="${esc(bakiyeInput617(g.bitis_zamani))}"></div>`:'<p style="color:#a4132c;font-size:13px">Bu kayıt silinir ve bakiyeden düşer. İzin kayıtları değiştirilmez.</p>'}
+      <div class="form-grup"><label for="bakiyeNeden617">İşlem gerekçesi</label><textarea id="bakiyeNeden617" rows="2" maxlength="250" placeholder="Gerekçeyi yazın"></textarea></div>
+      <button type="button" class="btn btn-primary" style="${tip==='sil'?'background:#a4132c;':''}" data-onay617>${tip==='sil'?'Kaydı Sil':'Değişikliği Kaydet'}</button>
+      <button type="button" class="btn btn-link" data-iptal617>Vazgeç</button></div>`;
+    form.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  async function kaydet(){
+    if(!halen()||yukleniyor||!mesai)return;
+    const {g,tip,kisi:p}=mesai;
+    const neden=form.querySelector('#bakiyeNeden617')?.value.trim()||'';
+    const bas=tip==='duzenle'?bakiyeISO617(form.querySelector('#bakiyeBas617')?.value):null;
+    const bit=tip==='duzenle'?bakiyeISO617(form.querySelector('#bakiyeBit617')?.value):null;
+    if(neden.length<3||neden.length>250)return toast('İşlem gerekçesini yazın (3–250 karakter).');
+    if(tip==='duzenle'&&(!bas||!bit||Date.parse(bit)<=Date.parse(bas)||Date.parse(bit)>Date.now()))return toast('Başlama ve bitiş saatini kontrol edin.');
+    if(!confirm(tip==='sil'?'Bu onaylı icap kaydı silinsin ve bakiye yeniden hesaplansın mı?':'İcap saatleri değiştirilsin ve bakiye yeniden hesaplansın mı?'))return;
+    yukleniyor=true;kisi.disabled=true;yil.disabled=true;
+    const btn=form.querySelector('[data-onay617]');if(btn)btn.disabled=true;
+    try{
+      const {data,error}=await sb.rpc('ivts617_bakiye_islem',{p_id:String(g.id),p_personel:String(p.id),p_islem:tip,p_eski_bas:g.baslama_zamani,p_eski_bit:g.bitis_zamani,p_eski_dk:g.toplam_dakika,p_bas:bas,p_bit:bit,p_neden:neden});
+      if(!halen())return;
+      if(error||data?.ok!==true){toast(error?.message||'İşlem doğrulanamadı.');return;}
+      toast(data.degisti===false?'Değişiklik yok.':'İcap bakiyesi güncellendi.','basari');
+      yukleniyor=false;await yenile();panelYukleGecikmeli(0);
+    }catch(_){if(halen())toast('Bağlantı kesildi. İşlemi tekrarlamadan listeyi yenileyin.');}
+    finally{yukleniyor=false;if(halen()){kisi.disabled=false;yil.disabled=false;if(btn)btn.disabled=false;}}
+  }
+  kisi.addEventListener('change',yenile);yil.addEventListener('change',yenile);
+  m.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(e.target===m||b?.hasAttribute('data-kapat617')){if(!yukleniyor)bakiyeKapat617();return;}
+    if(!b||!halen()||yukleniyor)return;
+    if(b.hasAttribute('data-duzenle617'))formAc(Number(b.dataset.duzenle617),'duzenle');
+    if(b.hasAttribute('data-sil617'))formAc(Number(b.dataset.sil617),'sil');
+    if(b.hasAttribute('data-iptal617')){mesai=null;form.replaceChildren();}
+    if(b.hasAttribute('data-onay617'))void kaydet();
+  });
+  await yenile();
 }
 
 // ---------- RAPORLAMA ----------
