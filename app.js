@@ -378,8 +378,54 @@ function icapOzetCiz(aktifler, kolonVar) {
   el.innerHTML = `<div class="ozet-ust"><span class="ozet-baslik">CANLI İCAP DURUMU</span><span class="ozet-canli"><span class="canli"></span>Güncellendi ${saat}</span></div>
     <div class="ozet-sayilar">
       ${yol ? `<div class="ozet-kutu yol var"><div class="ozet-sayi">${yol}</div><div class="ozet-etiket">🚗 Yolda</div></div>` : ''}
-      <div class="ozet-kutu ist${ist ? ' var' : ''}"><div class="ozet-sayi" id="aktifIcapSayisi">${ist}</div><div class="ozet-etiket">İstasyondaki Aktif İcapçı Kişi Sayısı</div></div>
-    </div>`;
+      <div class="ozet-kutu ist${ist ? ' var' : ''}"><div class="ozet-sayi" id="aktifIcapSayisi">${ist}</div><div class="ozet-etiket"><span class="istasyon622" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12 16 3l14 9M4 11v17h24V11M2 28h28M7 28V17h7v11m4 0V17h7v11M7 21h7m4 0h7M7 24h7m4 0h7"/>
+        <path d="M16 7c0 2-3 3-3 5a3 3 0 0 0 6 0l-1-2-1 1z" stroke-width="1.45"/>
+      </svg></span><span>İstasyondaki Hazır İcapçı Sayısı</span></div></div>
+    </div>
+    <style>
+      /* 6.2.2 — Canlı İcap Durumu. Mevcut sayaç ve Yolda stilleri korunur. */
+      #icapOzet.icap-ozet{
+        background:#fff9eb;border:1px solid #d7dfea;border-radius:15px;
+        box-shadow:0 4px 12px #122b4b24;padding:0;
+      }
+      #icapOzet.icap-ozet .ozet-ust{
+        display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+        margin:0;gap:4px 6px;padding:7px 10px;background:#0c2346;border-radius:14px 14px 0 0;
+      }
+      #icapOzet.icap-ozet .ozet-baslik{
+        font:800 clamp(11px,3.1vw,14px)/1.2 system-ui;letter-spacing:0;color:white;
+      }
+      #icapOzet.icap-ozet .ozet-baslik::before{content:none}
+      #icapOzet.icap-ozet .ozet-canli{
+        display:inline-flex;align-items:center;gap:5px;padding:0;margin-left:auto;background:none;
+        font:650 clamp(10px,2.7vw,12px)/1.2 system-ui;font-variant-numeric:tabular-nums;color:white;
+      }
+      #icapOzet.icap-ozet .ozet-canli .canli{
+        background:#71edc1;width:7px;height:7px;border-radius:50%;margin:0;animation:none;box-shadow:none;
+      }
+      #icapOzet.icap-ozet .ozet-sayilar{padding:6px 9px;gap:5px}
+      #icapOzet.icap-ozet .ozet-kutu.ist{
+        display:flex;align-items:center;gap:7px;padding:0;min-height:33px;
+        background:transparent;border:0;box-shadow:none;
+      }
+      #icapOzet.icap-ozet .ozet-kutu.ist .ozet-etiket{
+        display:flex;align-items:center;gap:8px;min-width:0;flex:1;
+        text-align:left;color:#102848;font:800 clamp(14px,3.9vw,17px)/1.2 system-ui;
+        letter-spacing:-.25px;white-space:normal;overflow-wrap:anywhere;
+      }
+      #icapOzet .istasyon622{
+        display:grid;place-items:center;flex:none;width:31px;height:31px;
+        color:#102848;background:linear-gradient(135deg,#ffcd41,#ffb511);border-radius:9px;
+      }
+      @media(max-width:360px){
+        #icapOzet.icap-ozet .ozet-ust{padding:7px}
+        #icapOzet.icap-ozet .ozet-sayilar{padding:6px}
+        #icapOzet.icap-ozet .ozet-kutu.ist .ozet-etiket{gap:5px;font-size:13px}
+        #icapOzet .istasyon622{width:26px;height:26px;border-radius:7px}
+        #icapOzet .istasyon622 svg{width:22px;height:22px}
+      }
+    </style>`;
 }
 
 // Bağlantı durumu: internet gidince şerit göster, gelince verileri tazele
