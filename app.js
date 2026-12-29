@@ -978,7 +978,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     gorevHtml += `<div class="kart ekip-panel" id="ekip621">
       <style>
 /* 6.2.5 | İcap Görevli Personel — açık buz mavisi ve turkuaz cam görünümü */
-#ekip621{--ekip-pad:clamp(9px,3vw,18px);box-sizing:border-box;min-width:0;padding:var(--ekip-pad);border-radius:19px;border:1.5px solid transparent;background:linear-gradient(155deg,#dceaf9 0%,#f4f8ff 45%,#e0edfc 100%) padding-box,linear-gradient(160deg,#24bfc3 0%,#a6f4f4 22%,#ffffff 50%,#ffffff 100%) border-box!important;color:#091935;box-shadow:inset 0 1px 2px #ffffffbd,0 5px 14px #234d7e2b;overflow:hidden}
+#ekip621{--ekip-pad:clamp(9px,3vw,18px);box-sizing:border-box;min-width:0;padding:var(--ekip-pad);border-radius:19px;border:1.5px solid transparent;border-width:1.5px 3px 3px;background:linear-gradient(155deg,#dceaf9 0%,#f4f8ff 45%,#e0edfc 100%) padding-box,linear-gradient(180deg,#24bfc3 0px,#a6f4f4 18px,#26b7bd 76px,#26b7bd 100%) border-box!important;color:#091935;box-shadow:inset 0 1px 2px #ffffffbd,0 5px 14px #234d7e2b;overflow:hidden}
 #ekip621 *,#ekip621 *:before{box-sizing:border-box}
 #ekip621:before,#ekip621:after,#ekip621 .ekip-kart:before,#ekip621 .ekip-kart:after{display:none}
 #ekip621 svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
