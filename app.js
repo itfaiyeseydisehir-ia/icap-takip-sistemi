@@ -286,6 +286,7 @@ async function oturumBaslatIc(user) {
   const bas = mevcutPersonel.ad_soyad.split(' ').filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
   document.getElementById('ustAvatar').innerText = bas || '–';
 
+  icapUstuSabitle623();
   ekranDegistir('ekranUygulama');
   panelYukle();
   realtimeBaslat();
@@ -365,6 +366,40 @@ function icapDegisimBildir(aktifler, kolonVar) {
       body: metin, tag: 'icap-hareket', renotify: true, icon: mutlakUrl('icon-512.png?v=3')
     })).catch(() => {});
   }
+}
+
+// 6.2.3 — Başlık, bağlantı uyarısı ve canlı özet tek parça sabitlenir.
+function icapUstuSabitle623() {
+  const ekran = document.getElementById('ekranUygulama');
+  if (!ekran || document.getElementById('icapUst623')) return;
+  const baslik = ekran.querySelector('.ust-bar');
+  const ozet = document.getElementById('icapOzet');
+  const serit = document.getElementById('baglantiSerit');
+  if (!baslik || baslik.parentElement !== ekran || !ozet || !ekran.contains(ozet)) return;
+
+  const stil = document.createElement('style');
+  stil.textContent = `
+    #ekranUygulama > #icapUst623 {
+      position:sticky;top:0;z-index:100;background:var(--bg,#eef1f5);
+      display:flex;flex-direction:column;gap:6px;
+    }
+    #ekranUygulama #icapUst623 > .ust-bar {
+      position:relative;top:auto;z-index:auto;margin:0 4px;
+    }
+    #icapUst623 > #baglantiSerit, #icapUst623 > #icapOzet {
+      position:static;top:auto;z-index:auto;
+    }
+    #icapUst623 > #icapOzet {
+      box-sizing:border-box;width:calc(100% - 20px);max-width:740px;margin:0 auto;
+    }
+  `;
+  document.head.appendChild(stil);
+  const ust = document.createElement('div');
+  ust.id = 'icapUst623';
+  ekran.insertBefore(ust, baslik);
+  ust.appendChild(baslik);
+  if (serit && serit.parentElement === ekran) ust.appendChild(serit);
+  ust.appendChild(ozet);
 }
 
 // Herkesin göreceği canlı özet: kaç kişi yolda, kaç kişi istasyonda
