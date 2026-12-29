@@ -421,7 +421,10 @@ function icapOzetCiz(aktifler, kolonVar) {
     <style>
       /* 6.2.2 — Canlı İcap Durumu. Mevcut sayaç ve Yolda stilleri korunur. */
       #icapOzet.icap-ozet{
-        background:#fff9eb;border:1px solid #d7dfea;border-radius:15px;
+        /* 6.2.4 — Üst başlıkla aynı kırmızı çerçeve */
+        background:linear-gradient(#fff9eb,#fff9eb) padding-box,
+          linear-gradient(145deg,#ff7076 0%,#94101b 23%,#e5182e 48%,#ff6974 72%,#850912 100%) border-box;
+        border:3px solid transparent;border-radius:17px;
         box-shadow:0 4px 12px #122b4b24;padding:0;
       }
       #icapOzet.icap-ozet .ozet-ust{
