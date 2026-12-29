@@ -977,44 +977,45 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     const ekipSayi = ilgiliHazirlar?.length || 0;
     gorevHtml += `<div class="kart ekip-panel" id="ekip621">
       <style>
-/* 6.2.1 | İcap Görevli Personel */
-#ekip621{box-sizing:border-box;min-width:0;padding:clamp(9px,3vw,18px);border-radius:18px;border:1px solid #459e9b;background:linear-gradient(145deg,#78c9c4,#71bfba 55%,#5db8b5)!important;color:#091935;box-shadow:inset 0 1px 2px #ffffff70,0 4px 12px #183a492b}
+/* 6.2.5 | İcap Görevli Personel — açık buz mavisi ve turkuaz cam görünümü */
+#ekip621{--ekip-pad:clamp(9px,3vw,18px);box-sizing:border-box;min-width:0;padding:var(--ekip-pad);border-radius:19px;border:1.5px solid transparent;background:linear-gradient(155deg,#dceaf9 0%,#f4f8ff 45%,#e0edfc 100%) padding-box,linear-gradient(160deg,#24bfc3 0%,#a6f4f4 22%,#ffffff 50%,#ffffff 100%) border-box!important;color:#091935;box-shadow:inset 0 1px 2px #ffffffbd,0 5px 14px #234d7e2b;overflow:hidden}
 #ekip621 *,#ekip621 *:before{box-sizing:border-box}
 #ekip621:before,#ekip621:after,#ekip621 .ekip-kart:before,#ekip621 .ekip-kart:after{display:none}
 #ekip621 svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
-#ekip621 .panel-ust{display:flex;align-items:center;gap:9px;margin:0 0 11px;padding:2px 0 11px;border-bottom:1px solid #10274088;box-shadow:0 1px #ffffff8c}
-#ekip621 .panel-ikon{display:grid;place-items:center;flex:none;width:40px;height:40px;background:transparent;border:1.5px solid currentColor;color:#091935;border-radius:11px;box-shadow:none}
-#ekip621 .panel-ikon svg{width:28px;height:28px}
-#ekip621 .panel-ust-metin{min-width:0;flex:1;border-left:1px solid #13344997;padding-left:9px}
+#ekip621 .panel-ust{display:flex;align-items:center;gap:9px;margin:calc(0px - var(--ekip-pad)) calc(0px - var(--ekip-pad)) 11px;padding:calc(var(--ekip-pad) + 3px) var(--ekip-pad) calc(var(--ekip-pad) + 3px);border-radius:17px 17px 15px 15px;border-bottom:1px solid #b7fffc;background:radial-gradient(ellipse at 27% 0%,#d9ffffc9,transparent 56%),linear-gradient(155deg,transparent 61%,#ffffff26 61%,#b4ffff40 75%,transparent 75%),linear-gradient(125deg,#42cad0 0%,#86ebed 44%,#1cb4bb 100%);box-shadow:inset 0 1px 2px #ffffffbd,0 3px 8px #26a8b52b}
+#ekip621 .panel-ikon{display:grid;place-items:center;flex:none;width:40px;height:40px;background:linear-gradient(150deg,#23bac4,#087b8e 70%,#0c677a);border:1.5px solid #e2ffff;color:#fff;border-radius:12px;box-shadow:inset 0 1px 3px #ffffff80,0 0 6px #afffffb5,0 3px 6px #15677f40}
+#ekip621 .panel-ikon svg{width:28px;height:28px;stroke:currentColor}
+#ekip621 .panel-ust-metin{min-width:0;flex:1;border-left:1px solid #087b8c55;padding-left:9px}
 #ekip621 .panel-baslik{font:800 clamp(16px,4.5vw,20px)/1.18 system-ui;color:#071931!important;letter-spacing:-.4px}
 #ekip621 .panel-alt{font:550 clamp(11px,3vw,14px)/1.25 system-ui;color:#132e42!important;margin:3px 0 0}
-#ekip621 .rozet{display:flex;align-items:center;gap:4px;border-radius:30px;color:#07533f;background:#d1fbea;padding:5px 8px;white-space:nowrap;font:750 12px/1.2 system-ui;flex:none}
+#ekip621 .rozet{display:flex;align-items:center;gap:4px;border:1px solid #ddffff;border-radius:30px;color:#06394a;background:linear-gradient(165deg,#e1ffff,#9ae8ec);padding:5px 8px;white-space:nowrap;font:750 12px/1.2 system-ui;flex:none;box-shadow:inset 0 1px 2px #ffffffa6,0 3px 6px #1268773a}
 #ekip621 .rozet svg{width:16px;height:16px}
-#ekip621 .ekip-kart{--ink:#991b1b;--end:#720610;--tint:#ffe1e3;--stripe:#d93040;--num:white;display:flex;align-items:stretch;gap:0;background:#fcfdff!important;color:#101a33;border:1px solid white;border-radius:13px;padding:0;margin:0 0 10px;overflow:hidden;box-shadow:0 3px 7px #123e4929}
-#ekip621 .ekip-kart.v2{--ink:#805500;--end:#ca9405;--stripe:#ffdc50;--tint:#fff1bd;--num:#211a04}
-#ekip621 .ekip-kart.v3{--ink:#153d88;--end:#062757;--stripe:#2360c2;--tint:#daeaff}
-#ekip621 .ekip-rozet{--start:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;inset:auto;flex:0 0 clamp(52px,15vw,80px);height:auto;width:auto;min-width:0;align-self:stretch;padding:10px 0 14px;margin:0;border-radius:0;box-shadow:none;font:850 clamp(24px,7vw,34px)/1.15 system-ui;color:var(--num)!important;background:linear-gradient(155deg,transparent 77%,var(--stripe) 77% 85%,transparent 85%),linear-gradient(145deg,var(--start),var(--end))!important}
+#ekip621 .ekip-kart{--ink:#a20c24;--end:#5f0014;--tint:#ffd9e0;--stripe:#fa314b;--num:white;display:flex;align-items:stretch;gap:0;background:linear-gradient(155deg,#fafdff 0%,#f0f5ff 58%,#e2eefc 100%)!important;color:#101a33;border:1.5px solid #ffffff;border-radius:15px;padding:0;margin:0 0 10px;overflow:hidden;box-shadow:inset 0 0 2px #ffffff,0 5px 9px #265b9940,0 1px 2px #6685ab33}
+#ekip621 .ekip-kart.v2{--ink:#805500;--end:#9c6600;--stripe:#ffe26b;--tint:#fff1bd;--num:#211a04}
+#ekip621 .ekip-kart.v3{--ink:#1856a4;--end:#05204d;--stripe:#0a87fa;--tint:#d5eaff}
+#ekip621 .ekip-rozet{--start:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;inset:auto;flex:0 0 clamp(52px,15vw,80px);height:auto;width:auto;min-width:0;align-self:stretch;padding:10px 0 14px;margin:0;border-radius:0;box-shadow:inset 1px 1px 4px #ffffff73,inset -1px -1px 3px #17264122;font:850 clamp(24px,7vw,34px)/1.15 system-ui;color:var(--num)!important;background:radial-gradient(ellipse at 17% 0%,#ffffff3b 0%,transparent 55%),linear-gradient(153deg,transparent 77%,var(--stripe) 77% 85%,transparent 85%),linear-gradient(145deg,var(--start),var(--end))!important}
 #ekip621 .v2 .ekip-rozet{--start:#e6b616}
 #ekip621 .ekip-rozet small{color:inherit;opacity:1;letter-spacing:0;margin:2px 0;font:800 clamp(10px,2.7vw,13px)/1.2 system-ui}
 #ekip621 .ekip-uyeler{flex:1;min-width:0;display:grid;grid-template-rows:1fr 1fr;gap:0;padding:3px 9px}
 #ekip621 .ekip-uye{display:flex;align-items:center;min-width:0;margin:0;padding:6px 0;text-align:left}
-#ekip621 .ekip-uye+.ekip-uye{border-top:1px solid #d6dfeb}
+#ekip621 .ekip-uye+.ekip-uye{border-top:1px solid #b4c7e07d}
 #ekip621 .ekip-uye input{margin:0;cursor:pointer}
 #ekip621 .ekip-uye input:disabled{cursor:default}
-#ekip621 .ekip-uye-ikon{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;color:var(--ink);background:var(--tint);box-shadow:none;border:none}
+#ekip621 .ekip-uye-ikon{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;color:var(--ink);background:var(--tint);box-shadow:inset 0 1px 2px #ffffffb0;border:1px solid #ffffff66}
 #ekip621 .ekip-uye>div{min-width:0;overflow-wrap:anywhere}
 #ekip621 .ekip-uye-rol,#ekip621 .ekip-uye-ad{white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:0}
 #ekip621 .ekip-uye-rol{font:750 clamp(10px,2.7vw,12px)/1.2 system-ui;color:#48536a}
 #ekip621 .ekip-uye-ad{font:750 clamp(14px,3.8vw,17px)/1.22 system-ui;color:#0a1630;margin-top:2px}
 #ekip621 .ekip-islem{display:grid;grid-template-rows:1fr 1fr;align-items:center;gap:4px;padding:4px 7px 4px 0}
-#ekip621 .ikon-btn{display:grid;place-items:center;padding:0;margin:0;width:36px;height:36px;background:#eef2fa;color:#14234a;border:1px solid #bdc9df;border-radius:10px}
-#ekip621 .ikon-btn.sil{color:#bf102c;background:#ffe8ed;border-color:#f6bac6}
+#ekip621 .ikon-btn{display:grid;place-items:center;padding:0;margin:0;width:36px;height:36px;background:linear-gradient(145deg,#f2f8ff,#bddcfb);color:#14234a;border:1px solid #daeaff;border-radius:11px;box-shadow:inset 0 1px 2px #ffffffc2,0 2px 4px #457ab33d}
+#ekip621 .ikon-btn.sil{color:#bf102c;background:linear-gradient(145deg,#fff2f5,#ffc6d2);border-color:#ffe2e8;box-shadow:inset 0 1px 2px #ffffffbf,0 2px 4px #bc58602e}
 #ekip621 .ekip-bos{background:#ffffffdf;color:#193249;padding:12px;border-radius:10px;margin-bottom:10px}
-#ekip621 [data-ekip52-gonder],#ekip621 .ekip-degistir{display:flex;justify-content:center;align-items:center;gap:7px;width:100%;height:auto;min-height:46px;margin:0;padding:9px 6px;cursor:pointer;color:white;border:1.5px solid white;border-radius:12px;font:750 clamp(14px,3.85vw,17px)/1.25 system-ui;text-align:center;white-space:normal;background:linear-gradient(#187aff,#034ac9);box-shadow:0 2px 6px #0039814d}
-#ekip621 [data-ekip52-gonder]{margin:14px 0 0;background:linear-gradient(#ff1021,#bc0010);box-shadow:0 0 9px #fc122884,0 2px 5px #87001144}
-#ekip621 [data-ekip52-gonder]:disabled{opacity:1;cursor:default;filter:saturate(.88);box-shadow:0 0 6px #ef122c66}
+#ekip621 [data-ekip52-gonder],#ekip621 .ekip-degistir{display:flex;justify-content:center;align-items:center;gap:7px;width:100%;height:auto;min-height:46px;margin:0;padding:9px 6px;cursor:pointer;color:white;border:1.5px solid #c5faff;border-radius:13px;font:750 clamp(14px,3.85vw,17px)/1.25 system-ui;text-align:center;white-space:normal;background:radial-gradient(ellipse at 50% 0%,#55d7ff75,transparent 70%),linear-gradient(158deg,#118aff 0%,#0762d7 45%,#032d81 100%);box-shadow:inset 0 1px 2px #ffffff85,inset 0 -1px 2px #70e3ff,0 0 6px #32b9ff60,0 4px 8px #0749a448}
+#ekip621 [data-ekip52-gonder]{margin:14px 0 0;border-color:#ffdfe8;background:radial-gradient(ellipse at 38% 0%,#ff89915c,transparent 60%),linear-gradient(154deg,#ff3043 0%,#d60826 44%,#82031b 100%);box-shadow:inset 0 1px 2px #ffffff85,inset 0 -1px 2px #ff8ca4,0 0 7px #ff537863,0 4px 8px #aa092f40}
+#ekip621 [data-ekip52-gonder]:disabled{opacity:1;cursor:default;filter:saturate(.88);box-shadow:inset 0 1px 2px #ffffff85,0 0 5px #ff53784d,0 3px 7px #aa092f30}
 #ekip621 [data-ekip52-gonder]+.ekip-degistir{margin-top:9px}
 #ekip621 [data-ekip52-gonder]:before{content:"";flex:none;width:23px;height:23px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M8 24V15a8 8 0 0 1 16 0v9M16 1v3M3 5l3 3M29 5l-3 3M1 15h3M28 15h3'/%3E%3Crect x='5' y='24' width='22' height='4' rx='1'/%3E%3C/svg%3E")}
+#ekip621 [data-ekip52-gonder]::after,#ekip621 .ekip-degistir::after{content:none;display:none}
 @media(max-width:390px){
  #ekip621 .ekip-uyeler{padding:3px 6px}
  #ekip621 .ekip-uye{gap:5px!important}
