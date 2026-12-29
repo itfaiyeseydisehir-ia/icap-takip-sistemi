@@ -876,7 +876,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
         secilenlerHtml += `<div class="ekip-kart v${h.vardiya}">
           <div class="ekip-rozet">${h.vardiya}<small>VARDİYA</small></div>
           <div class="ekip-uyeler">
-            <label class="ekip-uye" style="cursor:pointer;gap:8px;min-height:42px"><input type="checkbox" disabled data-ekip52-kisi="${esc(h.id)}:er" aria-label="${esc(erAd)} çağrı için seç" style="width:21px;height:21px;flex:none;accent-color:#b51624"><span class="ekip-uye-ikon">${IKON.er}</span><div><div class="ekip-uye-rol">İTFAİYE ERİ</div><div class="ekip-uye-ad">${esc(erAd)}</div><small data-ekip52-durum style="display:block;color:#795820;font-size:10px"></small></div></label>
+            <label class="ekip-uye" style="cursor:pointer;gap:8px;min-height:42px"><input type="checkbox" disabled data-ekip52-kisi="${esc(h.id)}:er" aria-label="${esc(erAd)} çağrı için seç" style="width:21px;height:21px;flex:none;accent-color:#b51624"><span class="ekip-uye-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2a8 8 0 0 1 5-7M20 16v-2a8 8 0 0 0-5-7M9 12l1-7h4l1 7-3 2zM4 16a34 34 0 0 0 16 0l2 2v1a53 53 0 0 1-20 0v-1z"/></svg></span><div><div class="ekip-uye-rol">İTFAİYE ERİ</div><div class="ekip-uye-ad">${esc(erAd)}</div><small data-ekip52-durum style="display:block;color:#795820;font-size:10px"></small></div></label>
             <label class="ekip-uye" style="cursor:pointer;gap:8px;min-height:42px"><input type="checkbox" disabled data-ekip52-kisi="${esc(h.id)}:sofor" aria-label="${esc(soforAd)} çağrı için seç" style="width:21px;height:21px;flex:none;accent-color:#b51624"><span class="ekip-uye-ikon">${IKON.sofor}</span><div><div class="ekip-uye-rol">İTFAİYE ŞOFÖRÜ</div><div class="ekip-uye-ad">${esc(soforAd)}</div><small data-ekip52-durum style="display:block;color:#795820;font-size:10px"></small></div></label>
           </div>
           ${rol === 'super_admin' ? `<div class="ekip-islem">
@@ -891,13 +891,64 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     }
 
     const ekipSayi = ilgiliHazirlar?.length || 0;
-    gorevHtml += `<div class="kart ekip-panel">
-      <div class="panel-ust"><div class="panel-ikon">${IKON.ekip}</div>
+    gorevHtml += `<div class="kart ekip-panel" id="ekip621">
+      <style>
+/* 6.2.1 | İcap Görevli Personel */
+#ekip621{box-sizing:border-box;min-width:0;padding:clamp(9px,3vw,18px);border-radius:18px;border:1px solid #459e9b;background:linear-gradient(145deg,#78c9c4,#71bfba 55%,#5db8b5)!important;color:#091935;box-shadow:inset 0 1px 2px #ffffff70,0 4px 12px #183a492b}
+#ekip621 *,#ekip621 *:before{box-sizing:border-box}
+#ekip621:before,#ekip621:after,#ekip621 .ekip-kart:before,#ekip621 .ekip-kart:after{display:none}
+#ekip621 svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
+#ekip621 .panel-ust{display:flex;align-items:center;gap:9px;margin:0 0 11px;padding:2px 0 11px;border-bottom:1px solid #10274088;box-shadow:0 1px #ffffff8c}
+#ekip621 .panel-ikon{display:grid;place-items:center;flex:none;width:40px;height:40px;background:transparent;border:1.5px solid currentColor;color:#091935;border-radius:11px;box-shadow:none}
+#ekip621 .panel-ikon svg{width:28px;height:28px}
+#ekip621 .panel-ust-metin{min-width:0;flex:1;border-left:1px solid #13344997;padding-left:9px}
+#ekip621 .panel-baslik{font:800 clamp(16px,4.5vw,20px)/1.18 system-ui;color:#071931!important;letter-spacing:-.4px}
+#ekip621 .panel-alt{font:550 clamp(11px,3vw,14px)/1.25 system-ui;color:#132e42!important;margin:3px 0 0}
+#ekip621 .rozet{display:flex;align-items:center;gap:4px;border-radius:30px;color:#07533f;background:#d1fbea;padding:5px 8px;white-space:nowrap;font:750 12px/1.2 system-ui;flex:none}
+#ekip621 .rozet svg{width:16px;height:16px}
+#ekip621 .ekip-kart{--ink:#991b1b;--end:#720610;--tint:#ffe1e3;--stripe:#d93040;--num:white;display:flex;align-items:stretch;gap:0;background:#fcfdff!important;color:#101a33;border:1px solid white;border-radius:13px;padding:0;margin:0 0 10px;overflow:hidden;box-shadow:0 3px 7px #123e4929}
+#ekip621 .ekip-kart.v2{--ink:#805500;--end:#ca9405;--stripe:#ffdc50;--tint:#fff1bd;--num:#211a04}
+#ekip621 .ekip-kart.v3{--ink:#153d88;--end:#062757;--stripe:#2360c2;--tint:#daeaff}
+#ekip621 .ekip-rozet{--start:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;inset:auto;flex:0 0 clamp(52px,15vw,80px);height:auto;width:auto;min-width:0;align-self:stretch;padding:10px 0 14px;margin:0;border-radius:0;box-shadow:none;font:850 clamp(24px,7vw,34px)/1.15 system-ui;color:var(--num)!important;background:linear-gradient(155deg,transparent 77%,var(--stripe) 77% 85%,transparent 85%),linear-gradient(145deg,var(--start),var(--end))!important}
+#ekip621 .v2 .ekip-rozet{--start:#e6b616}
+#ekip621 .ekip-rozet small{color:inherit;opacity:1;letter-spacing:0;margin:2px 0;font:800 clamp(10px,2.7vw,13px)/1.2 system-ui}
+#ekip621 .ekip-uyeler{flex:1;min-width:0;display:grid;grid-template-rows:1fr 1fr;gap:0;padding:3px 9px}
+#ekip621 .ekip-uye{display:flex;align-items:center;min-width:0;margin:0;padding:6px 0;text-align:left}
+#ekip621 .ekip-uye+.ekip-uye{border-top:1px solid #d6dfeb}
+#ekip621 .ekip-uye input{margin:0;cursor:pointer}
+#ekip621 .ekip-uye input:disabled{cursor:default}
+#ekip621 .ekip-uye-ikon{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;color:var(--ink);background:var(--tint);box-shadow:none;border:none}
+#ekip621 .ekip-uye>div{min-width:0;overflow-wrap:anywhere}
+#ekip621 .ekip-uye-rol,#ekip621 .ekip-uye-ad{white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:0}
+#ekip621 .ekip-uye-rol{font:750 clamp(10px,2.7vw,12px)/1.2 system-ui;color:#48536a}
+#ekip621 .ekip-uye-ad{font:750 clamp(14px,3.8vw,17px)/1.22 system-ui;color:#0a1630;margin-top:2px}
+#ekip621 .ekip-islem{display:grid;grid-template-rows:1fr 1fr;align-items:center;gap:4px;padding:4px 7px 4px 0}
+#ekip621 .ikon-btn{display:grid;place-items:center;padding:0;margin:0;width:36px;height:36px;background:#eef2fa;color:#14234a;border:1px solid #bdc9df;border-radius:10px}
+#ekip621 .ikon-btn.sil{color:#bf102c;background:#ffe8ed;border-color:#f6bac6}
+#ekip621 .ekip-bos{background:#ffffffdf;color:#193249;padding:12px;border-radius:10px;margin-bottom:10px}
+#ekip621 [data-ekip52-gonder],#ekip621 .ekip-degistir{display:flex;justify-content:center;align-items:center;gap:7px;width:100%;height:auto;min-height:46px;margin:0;padding:9px 6px;cursor:pointer;color:white;border:1.5px solid white;border-radius:12px;font:750 clamp(14px,3.85vw,17px)/1.25 system-ui;text-align:center;white-space:normal;background:linear-gradient(#187aff,#034ac9);box-shadow:0 2px 6px #0039814d}
+#ekip621 [data-ekip52-gonder]{margin:14px 0 0;background:linear-gradient(#ff1021,#bc0010);box-shadow:0 0 9px #fc122884,0 2px 5px #87001144}
+#ekip621 [data-ekip52-gonder]:disabled{opacity:1;cursor:default;filter:saturate(.88);box-shadow:0 0 6px #ef122c66}
+#ekip621 [data-ekip52-gonder]+.ekip-degistir{margin-top:9px}
+#ekip621 [data-ekip52-gonder]:before{content:"";flex:none;width:23px;height:23px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M8 24V15a8 8 0 0 1 16 0v9M16 1v3M3 5l3 3M29 5l-3 3M1 15h3M28 15h3'/%3E%3Crect x='5' y='24' width='22' height='4' rx='1'/%3E%3C/svg%3E")}
+@media(max-width:390px){
+ #ekip621 .ekip-uyeler{padding:3px 6px}
+ #ekip621 .ekip-uye{gap:5px!important}
+ #ekip621 .ekip-uye-ikon{width:23px;height:23px}
+ #ekip621 .ekip-uye-ikon svg{width:17px;height:17px}
+ #ekip621 .panel-ust{gap:6px}
+ #ekip621 .panel-ikon{width:32px;height:32px}
+ #ekip621 .panel-ikon svg{width:23px;height:23px}
+ #ekip621 .rozet{padding:5px 6px;font-size:11px}
+ #ekip621 .rozet svg{display:none}
+}
+      </style>
+      <div class="panel-ust"><div class="panel-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 5 0 0 1 12 0v2M6 6a2.5 2.5 0 1 0 0 5M18 6a2.5 2.5 0 1 1 0 5M1 18v-1a4 4 0 0 1 4-4M23 18v-1a4 4 0 0 0-4-4"/></svg></div>
         <div class="panel-ust-metin"><div class="panel-baslik">İcap Görevli Personel</div><div class="panel-alt">Nöbet dışı vardiyaların icap ekipleri</div></div>
-        ${ekipSayi > 0 ? `<span class="rozet r-yesil">${ekipSayi} ekip</span>` : ''}</div>
+        ${ekipSayi > 0 ? `<span class="rozet r-yesil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 5 0 0 1 12 0v2M6 6a2.5 2.5 0 1 0 0 5M18 6a2.5 2.5 0 1 1 0 5M1 18v-1a4 4 0 0 1 4-4M23 18v-1a4 4 0 0 0-4-4"/></svg>${ekipSayi} ekip</span>` : ''}</div>
       ${secilenlerHtml}
-      ${ekipSayi ? '<button type="button" disabled data-ekip52-gonder style="display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:10px;border:0;border-radius:12px;background:#b51624;font:700 15px system-ui;color:white;cursor:pointer">Çağrı kontrol ediliyor…</button>' : ''}
-      ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>İcap Görevli Personel Değiştir</span></button>`}
+      ${ekipSayi ? '<button type="button" disabled data-ekip52-gonder>Çağrı kontrol ediliyor…</button>' : ''}
+      ${salt ? '' : `<button type="button" class="ekip-degistir" onclick="hazirIcapciModalAc()">${IKON.ekip}<span>İcap Görevli Personel Ekle</span></button>`}
     </div>`;
   }
 
