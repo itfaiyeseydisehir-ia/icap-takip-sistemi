@@ -996,7 +996,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
 #ekip621 .ekip-rozet{--start:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;inset:auto;flex:0 0 clamp(52px,15vw,80px);height:auto;width:auto;min-width:0;align-self:stretch;padding:10px 0 14px;margin:0;border-radius:0;box-shadow:inset 1px 1px 4px #ffffff73,inset -1px -1px 3px #17264122;font:850 clamp(24px,7vw,34px)/1.15 system-ui;color:var(--num)!important;background:radial-gradient(ellipse at 17% 0%,#ffffff3b 0%,transparent 55%),linear-gradient(153deg,transparent 77%,var(--stripe) 77% 85%,transparent 85%),linear-gradient(145deg,var(--start),var(--end))!important}
 #ekip621 .v2 .ekip-rozet{--start:#e6b616}
 #ekip621 .ekip-rozet small{color:inherit;opacity:1;letter-spacing:0;margin:2px 0;font:800 clamp(10px,2.7vw,13px)/1.2 system-ui}
-#ekip621 .ekip-uyeler{flex:1;min-width:0;display:grid;grid-template-rows:1fr 1fr;gap:0;padding:3px 9px}
+#ekip621 .ekip-uyeler{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;justify-content:stretch;gap:0;padding:3px 9px}
 #ekip621 .ekip-uye{display:flex;align-items:center;min-width:0;margin:0;padding:6px 0;text-align:left}
 #ekip621 .ekip-uye+.ekip-uye{border-top:1px solid #b4c7e07d}
 #ekip621 .ekip-uye input{margin:0;cursor:pointer}
