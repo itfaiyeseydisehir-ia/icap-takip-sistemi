@@ -957,6 +957,8 @@ async function rolIcerikCiz(aktifler, hazirlar) {
     if (rol === 'vardiya_cavusu') query = query.eq('vardiya', mevcutPersonel.vardiya);
     let { data: bekleyenler } = await query;
     // Vardiya çavuşu yalnızca Er/Şoför icaplarını onaylar; çavuş icaplarını (kendisininki dahil) Grup Amiri onaylar
+    // Süper adminin görev kararı yalnız Grup Amirine aittir.
+    if (rol !== 'grup_amiri') bekleyenler = (bekleyenler || []).filter(b => b.personel && b.personel.rol !== 'super_admin');
     if (rol === 'vardiya_cavusu') bekleyenler = (bekleyenler || []).filter(b => b.personel?.rol !== 'vardiya_cavusu');
     let bHtml = '';
     if (bekleyenler && bekleyenler.length > 0) {
@@ -1524,8 +1526,8 @@ async function icapBitirIc(id, manuelBitis) {
   if (dk <= 0) return toast("Bitiş zamanı başlama zamanından sonra olmalı.");
   // Bitirmeyi unutma ihtimaline karşı uzun süreli icaplarda ek onay
   if (dk > 24 * 60 && !confirm(`Bu icap ${dkYaz(dk)} sürmüş görünüyor.\n\nBitirmeyi unuttuysanız "İptal"e basıp "Bitiş Saatini Manuel Gir" bölümünden gerçek bitiş saatini seçin.\n\nBu süreyle bitirilsin mi?`)) return;
-  // Er/Şoför icabını vardiya çavuşu, Vardiya Çavuşu icabını Grup Amiri onaylar; yalnız Grup Amiri/Süper Admin kendi icabı otomatik onaylanır
-  const otomatikOnay = ['grup_amiri', 'super_admin'].includes(mevcutPersonel.rol);
+  // Er/Şoför icabını vardiya çavuşu, Vardiya Çavuşu icabını Grup Amiri onaylar; yalnız Grup Amiri kendi icabını otomatik onaylar
+  const otomatikOnay = mevcutPersonel.rol === 'grup_amiri';
   const guncelle = { bitis_zamani: bitisAn.toISOString(), toplam_dakika: dk, durum: otomatikOnay ? 'onaylandi' : 'onay_bekliyor', onaylayan_id: otomatikOnay ? mevcutPersonel.id : null, onay_zamani: otomatikOnay ? new Date().toISOString() : null };
   
   let { error } = await sb.from('icap_gorevleri').update(guncelle).eq('id', id).eq('durum', 'aktif');
@@ -1658,8 +1660,8 @@ async function icapManuelKaydetIc() {
   const bas = `${tarihYaz(b)} ${saatYaz(b)}`, bit = `${tarihYaz(s)} ${saatYaz(s)}`;
   if (!confirm(`Manuel icap kaydedilsin mi?\n\nBaşlama: ${bas}\nBitiş: ${bit}\nSüre: ${dkYaz(dk)}`)) return;
 
-  // Er/Şoför icabını vardiya çavuşu, Vardiya Çavuşu icabını Grup Amiri onaylar; yalnız Grup Amiri/Süper Admin kendi icabı otomatik onaylanır
-  const otomatikOnay = ['grup_amiri', 'super_admin'].includes(mevcutPersonel.rol);
+  // Er/Şoför icabını vardiya çavuşu, Vardiya Çavuşu icabını Grup Amiri onaylar; yalnız Grup Amiri kendi icabını otomatik onaylar
+  const otomatikOnay = mevcutPersonel.rol === 'grup_amiri';
   const { error } = await sb.from('icap_gorevleri').insert([{
     personel_id: mevcutPersonel.id,
     vardiya: mevcutPersonel.vardiya,
