@@ -1182,9 +1182,9 @@ function hizliIslemleriCiz(rol, bekleyenSayi, manuelAcik) {
   const tuslar = [];
   const ekle = (renk, ikon, metin, onclick, sayac = 0) => tuslar.push({ renk, ikon, metin, onclick, sayac });
 
+  if (manuelKullanabilir627) ekle('a-turuncu', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M3 4v5h5"/></svg>', 'Manuel İcap Girişi', 'manuelAc627()');
   ekle('a-yesil', IKON.bakiye, 'Bakiyem', "panelAc('kisiselBakiyeKart','İcap Bakiyem')");
   ekle('a-mor', IKON.izin, 'İzin Talebi', 'izinModalAc()');
-  if (manuelKullanabilir627) ekle('a-petrol', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M3 4v5h5"/></svg>', 'Geçmiş İcap Kaydı', 'manuelAc627()');
   if (bakiyeOzetYetki627()) ekle('a-lacivert', IKON.bakiye, 'Tüm Personel Bakiye Dökümü', 'tumBakiyeAc627()');
   if (yonetici) {
     const icapSay = document.querySelectorAll('#onayIcapKart .onay-item').length;
@@ -1204,7 +1204,9 @@ function hizliIslemleriCiz(rol, bekleyenSayi, manuelAcik) {
 
   const butonlar = tuslar.map(t => {
     const sayacHtml = (t.sayac && t.sayac > 0) ? `<div class="aksiyon-sayac">${t.sayac}</div>` : '';
-    return `<button type="button" class="aksiyon-btn ${t.renk}" onclick="${t.onclick}">${sayacHtml}${t.ikon}<span>${t.metin}</span></button>`;
+    // 6.2.8 — Yalnız manuel giriş: ilk sırada, tam genişlikte eski turuncu görünüm.
+    const manuelStil628 = t.onclick === 'manuelAc627()' ? ' style="grid-column:1 / -1;flex-direction:row;min-height:46px;padding:11px 8px;font-size:clamp(16px,4.1vw,19px);font-weight:800;--g1:linear-gradient(168deg,#ff991b,#d44b00);--sh:rgba(212,75,0,.24);border:1px solid #ffcc81;"' : '';
+    return `<button type="button" class="aksiyon-btn ${t.renk}"${manuelStil628} onclick="${t.onclick}">${sayacHtml}${t.ikon}<span>${t.metin}</span></button>`;
   }).join('');
 
   kutu.innerHTML = `<div class="hizli-islem-kart">
