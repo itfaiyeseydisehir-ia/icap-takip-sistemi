@@ -297,6 +297,9 @@ async function cikisYap(manuel=true) {
     window.parent.postMessage({tip:'icap-manuel-cikis'},'https://necipkut.github.io');
     return;
   }
+  manuelKullanabilir627 = false;
+  document.getElementById('manuel627')?.remove();
+  document.getElementById('bakiyeOzet627')?.remove();
   mevcutPersonel = null; // önce sıfırlanır: oturum kapanma olayı bu fonksiyonu tekrar tetiklemesin
   try { if (realtimeKanal) await sb.removeChannel(realtimeKanal); } catch (e) {}
   realtimeKanal = null;
@@ -897,13 +900,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
 #icapYeni621 .hizli-btn:focus-visible .oval621{outline:2px dashed white;outline-offset:5px}
 #icapYeni621 .hizli-btn:disabled,#icapYeni621 .icap-baslat:disabled{opacity:.56!important;cursor:default!important}
 #icapYeni621 #gorevAciklama{display:block;box-sizing:border-box;width:100%;margin:0;padding:10px 14px;min-height:44px;height:44px;line-height:22px;border-radius:22px;background:#e6f1fa;color:#162e44;border:1px solid white;font-size:16px;resize:vertical;overflow:auto}
-#icapYeni621 .icap-baslat,#icapYeni621 #mnDetay>summary{box-sizing:border-box;position:relative;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:10px 0 0;padding:8px 4px;color:white;font-size:clamp(14px,4.1vw,19px);line-height:1.2;font-weight:800;letter-spacing:0;border-radius:16px;background:linear-gradient(165deg,#00c774,#008540);border:1px solid #89ffc3;box-shadow:0 3px 6px #001c3044;cursor:pointer}
-#icapYeni621 #mnDetay{margin:0;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
-#icapYeni621 #mnDetay>summary{background:linear-gradient(168deg,#ff991b,#d44b00);border-color:#ffcc81;text-transform:none;list-style:none}
-#icapYeni621 #mnDetay>summary::-webkit-details-marker,#icapYeni621 #mnDetay>summary:after,#icapYeni621 #mnDetay>summary:before{display:none}
-#icapYeni621 #mnDetay>summary svg{width:1.35em;height:1.35em}
-#icapYeni621 .arrow621{position:absolute;right:15px;width:8px;height:8px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
-#icapYeni621 [open] .arrow621{transform:rotate(225deg)}
+#icapYeni621 .icap-baslat{box-sizing:border-box;position:relative;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:10px 0 0;padding:8px 4px;color:white;font-size:clamp(14px,4.1vw,19px);line-height:1.2;font-weight:800;letter-spacing:0;border-radius:16px;background:linear-gradient(165deg,#00c774,#008540);border:1px solid #89ffc3;box-shadow:0 3px 6px #001c3044;cursor:pointer}
 </style><div id="icapYeni621" class="icap-kart icap-yeni ${!baslatabilir ? 'kilitli' : ''}">
       <div class="top621"><svg class="bell621" viewBox="0 0 32 32" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M8 24V15a8 8 0 0 1 16 0v9M16 1v3M3 5l3 3M29 5l-3 3M1 15h3M28 15h3"/><rect x="5" y="24" width="22" height="4" rx="1"/></svg>
         <b>Yeni İcap Görevi</b>
@@ -920,26 +917,6 @@ async function rolIcerikCiz(aktifler, hazirlar) {
       <label class="label621" for="gorevAciklama">AÇIKLAMA</label>
       <textarea id="gorevAciklama" rows="2" placeholder="Açıklama (isteğe bağlı)" ${!baslatabilir ? 'disabled' : ''}></textarea>
       <button type="button" class="icap-baslat" onclick="icapBaslat()" ${!baslatabilir ? 'disabled' : ''}>▶ İCAP GÖREVİNİ BAŞLAT</button>
-      <details class="manuel-kutu" id="mnDetay">
-        <summary><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h5"/></svg>Manuel İcap Girişi<i class="arrow621" aria-hidden="true"></i></summary>
-        <div class="manuel-ic">
-          <div class="manuel-not">İcap görevini panelden başlatmayı yada bitirmeyi unutursanız manuel giriş panelinden başlama - bitiş saat ve tarih girebilirsiniz. Kaydedilen bilgiler onaya gider.</div>
-          <div class="manuel-grup"><div class="manuel-grup-baslik">BAŞLAMA</div>
-            <div class="manuel-satir">
-              <label><span>Tarih</span>${tarihInputHtml('mnGunB', 'manuelOzetGuncelle()')}</label>
-              <label><span>Saat</span><input type="time" id="mnSaatB" step="60" onchange="manuelOzetGuncelle()"></label>
-            </div>
-          </div>
-          <div class="manuel-grup"><div class="manuel-grup-baslik">BİTİŞ</div>
-            <div class="manuel-satir">
-              <label><span>Tarih</span>${tarihInputHtml('mnGunS', 'manuelOzetGuncelle()')}</label>
-              <label><span>Saat</span><input type="time" id="mnSaatS" step="60" onchange="manuelOzetGuncelle()"></label>
-            </div>
-          </div>
-          <div class="manuel-ozet" id="mnOzet">Başlama ve bitiş saatini seçin.</div>
-          <button type="button" class="manuel-kaydet" onclick="icapManuelKaydet()">✓ MANUEL İCABI KAYDET</button>
-        </div>
-      </details>
     </div>`;
   }
 
@@ -1117,7 +1094,7 @@ async function rolIcerikCiz(aktifler, hazirlar) {
   }
 
   el.innerHTML = html;
-  hizliIslemleriCiz(rol, bekleyenSayi);
+  hizliIslemleriCiz(rol, bekleyenSayi, !kendiAktif);
   const gk = document.getElementById('icapGorevKart');
   const b1 = document.getElementById('icapBaslatanKart');
   const pano = document.getElementById('aktifIcapPano');
@@ -1191,7 +1168,14 @@ function panelYenile() {
   if (govde && kaynak) govde.innerHTML = kaynak.innerHTML;
 }
 
-function hizliIslemleriCiz(rol, bekleyenSayi) {
+let manuelKullanabilir627 = false;
+const bakiyeOzetYetki627 = () => mevcutPersonel?.aktif === true && mevcutPersonel.rol === 'grup_amiri';
+function hizliIslemleriCiz(rol, bekleyenSayi, manuelAcik) {
+  manuelKullanabilir627 = !!manuelAcik;
+  const eskiManuel = document.getElementById('manuel627');
+  if (eskiManuel && (!manuelKullanabilir627 || eskiManuel.dataset.sahip !== String(mevcutPersonel?.id))) eskiManuel.remove();
+  const eskiOzet = document.getElementById('bakiyeOzet627');
+  if (eskiOzet && (!bakiyeOzetYetki627() || eskiOzet.dataset.sahip !== String(mevcutPersonel?.id))) eskiOzet.remove();
   const kutu = document.getElementById('hizliIslemler');
   if (!kutu) return;
   const yonetici = yoneticiMi(rol);
@@ -1200,6 +1184,8 @@ function hizliIslemleriCiz(rol, bekleyenSayi) {
 
   ekle('a-yesil', IKON.bakiye, 'Bakiyem', "panelAc('kisiselBakiyeKart','İcap Bakiyem')");
   ekle('a-mor', IKON.izin, 'İzin Talebi', 'izinModalAc()');
+  if (manuelKullanabilir627) ekle('a-petrol', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M3 4v5h5"/></svg>', 'Geçmiş İcap Kaydı', 'manuelAc627()');
+  if (bakiyeOzetYetki627()) ekle('a-lacivert', IKON.bakiye, 'Tüm Personel Bakiye Dökümü', 'tumBakiyeAc627()');
   if (yonetici) {
     const icapSay = document.querySelectorAll('#onayIcapKart .onay-item').length;
     const izinSay = document.querySelectorAll('#onayIzinKart .onay-item').length;
@@ -1225,6 +1211,83 @@ function hizliIslemleriCiz(rol, bekleyenSayi) {
     <div class="hizli-islem-baslik">Hızlı İşlemler <span>${esc(rolGoster(rol))}</span></div>
     <div class="aksiyon-grid">${butonlar}</div>
   </div>`;
+}
+
+// 6.2.7 — Normal görev başlatmadan ayrı geçmiş kayıt formu ve salt okunur bakiye özeti.
+function manuelAc627() {
+  if (!manuelKullanabilir627 || mevcutPersonel?.aktif !== true) return toast('Aktif icap sırasında geçmiş kayıt açılamaz.');
+  if (document.getElementById('manuel627')) return;
+  const m = document.createElement('div');
+  m.id = 'manuel627'; m.className = 'modal aktif'; m.dataset.sahip = String(mevcutPersonel.id);
+  m.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="manuelBaslik627" style="max-width:560px">
+    <style>
+      #manuel627 .m627-not{padding:12px;background:#e9f2f7;border-left:4px solid #476d87;border-radius:10px;color:#29465b;font-size:13px;line-height:1.45;margin-bottom:12px}
+      #manuel627 .manuel-ic{padding:0;background:transparent}
+      #manuel627 .manuel-grup{border:1px solid #dce6ee;border-radius:12px;background:#f6f9fc;padding:10px;margin:0 0 8px}
+      #manuel627 .manuel-grup-baslik{color:#264c65;font-weight:800;font-size:12px;letter-spacing:.5px;margin-bottom:7px}
+      #manuel627 .manuel-satir{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+      #manuel627 .manuel-satir label{min-width:0;display:block;font-size:12px;font-weight:650;color:#324a5e}
+      #manuel627 .manuel-satir input,#manuel627 select,#manuel627 textarea{box-sizing:border-box;width:100%;min-width:0;min-height:42px;font:inherit;font-size:16px;color:#192e40;border:1px solid #c9d7e2;border-radius:9px;background:white;padding:8px}
+      #manuel627 .m627-alan{display:block;font-size:13px;font-weight:750;color:#29465b;margin:10px 0}
+      #manuel627 .m627-alan>span{display:block;margin-bottom:5px}
+      #manuel627 .m627-kaydet{width:100%;min-height:46px;border:1px solid #3c6981;border-radius:12px;background:linear-gradient(135deg,#325a72,#193b51);color:white;font-size:15px;font-weight:800;margin-top:10px}
+      #manuel627 .manuel-ozet{margin:10px 0;padding:10px;border-radius:9px;background:#eaf1f5;color:#29465b;font-size:13px;font-weight:700}
+      #manuel627 .manuel-ozet.hata{color:#ad1a2e;background:#fff0f1}#manuel627 .manuel-ozet.tamam{color:#08674e;background:#e9f7f0}
+    </style>
+    <div class="modal-baslik"><h3 id="manuelBaslik627">Geçmiş İcap Kaydı</h3><button type="button" class="btn btn-outline btn-sm" data-kapat627>Kapat ✕</button></div>
+    <div class="m627-not"><b>Yalnızca tamamlanmış görevler içindir.</b><br>İcap görevini zamanında başlatmayı veya bitirmeyi unuttuysanız geçmiş tarih ve saatleri girin. Normal icap başlatmak için ana ekrandaki yeşil butonu kullanın.</div>
+    <div class="manuel-ic">
+      <div class="manuel-grup"><div class="manuel-grup-baslik">BAŞLAMA</div><div class="manuel-satir">
+        <label><span>Tarih</span>${tarihInputHtml('mnGunB','manuelOzetGuncelle()')}</label>
+        <label><span>Saat</span><input type="time" id="mnSaatB" step="60" onchange="manuelOzetGuncelle()"></label>
+      </div></div>
+      <div class="manuel-grup"><div class="manuel-grup-baslik">BİTİŞ</div><div class="manuel-satir">
+        <label><span>Tarih</span>${tarihInputHtml('mnGunS','manuelOzetGuncelle()')}</label>
+        <label><span>Saat</span><input type="time" id="mnSaatS" step="60" onchange="manuelOzetGuncelle()"></label>
+      </div></div>
+      <label class="m627-alan"><span>Görev türü (isteğe bağlı)</span><select id="mnTur627"><option value="">Seçiniz</option><option>Yangın</option><option>Arama Kurtarma</option><option>Diğer Görevler</option></select></label>
+      <label class="m627-alan"><span>Açıklama (isteğe bağlı)</span><textarea id="mnAciklama627" rows="2" placeholder="Geçmiş görevin açıklaması"></textarea></label>
+      <div class="manuel-ozet" id="mnOzet" aria-live="polite">Başlama ve bitiş saatini seçin.</div>
+      <button type="button" class="m627-kaydet" onclick="icapManuelKaydet()">✓ Geçmiş İcap Kaydını Kaydet</button>
+    </div>
+  </div>`;
+  m.addEventListener('click',e=>{if((e.target===m||e.target.closest('[data-kapat627]'))&&!_kilitler.has('manuelKaydet'))m.remove();});
+  document.body.appendChild(m);
+}
+
+async function tumBakiyeAc627() {
+  if (!bakiyeOzetYetki627()) return toast('Bu ekran yalnızca grup amirine açıktır.');
+  if (document.getElementById('bakiyeOzet627')) return;
+  const sahip=mevcutPersonel.id, kimlik=mevcutPersonel.auth_user_id;
+  const m=document.createElement('div');m.className='modal aktif';m.id='bakiyeOzet627';m.dataset.sahip=String(sahip);
+  m.innerHTML=`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="bakiyeBaslik627" style="max-width:560px">
+    <style>
+      #bakiyeOzet627 .b627-ust{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eaf4fb;color:#204564;border:1px solid #d0e3f1;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;font-weight:800}
+      #bakiyeOzet627 .b627-liste{border:1px solid #dfe7ed;border-radius:13px;overflow:hidden}
+      #bakiyeOzet627 .b627-satir{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;padding:11px 9px;color:#162a3d;font-size:14px;font-weight:650;background:white}
+      #bakiyeOzet627 .b627-satir:nth-child(odd){background:#f5f8fc}
+      #bakiyeOzet627 .b627-satir+.b627-satir{border-top:1px solid #e6edf2}
+      #bakiyeOzet627 .b627-satir>span{min-width:0;overflow-wrap:anywhere}
+      #bakiyeOzet627 .b627-satir>b{font-size:13px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;background:#e4f4ed;color:#126344;padding:6px 8px;border-radius:8px;text-align:right}
+      #bakiyeOzet627 .b627-satir>b.eksi{color:#a51a2f;background:#fff0f1}#bakiyeOzet627 .b627-satir>b.sifir{color:#516477;background:#e8eef4}
+      #bakiyeOzet627 .b627-satir.b627-baslik{background:#203e60;color:white;font-size:12px;font-weight:750}
+    </style>
+    <div class="modal-baslik"><h3 id="bakiyeBaslik627">Tüm Personel Bakiye Dökümü</h3><button type="button" class="btn btn-outline btn-sm" data-kapat627>Kapat ✕</button></div>
+    <div data-govde627 aria-live="polite">Bakiyeler yükleniyor…</div>
+  </div>`;
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-kapat627]'))m.remove();});
+  document.body.appendChild(m);
+  const govde=m.querySelector('[data-govde627]');
+  const halen=()=>m.isConnected&&bakiyeOzetYetki627()&&mevcutPersonel.id===sahip&&mevcutPersonel.auth_user_id===kimlik;
+  let r;
+  try{r=await sb.rpc('ivts627_bakiye_ozeti');}catch(_){r={error:true};}
+  if(!halen()){m.remove();return;}
+  if(r.error||!Number.isInteger(r.data?.yil)||!Array.isArray(r.data?.personeller)){govde.textContent='Bakiye dökümü alınamadı. Kapatıp tekrar açın.';return;}
+  const kisiler=r.data.personeller;
+  if(!kisiler.every(p=>typeof p.ad==='string'&&Number.isFinite(p.bakiye_dk))){govde.textContent='Bakiye dökümü doğrulanamadı.';return;}
+  kisiler.sort((a,b)=>a.ad.localeCompare(b.ad,'tr-TR'));
+  govde.innerHTML=`<div class="b627-ust"><span>${r.data.yil} · Kalan İcap Bakiyesi</span><span>${kisiler.length} personel</span></div>
+    ${kisiler.length?`<div class="b627-liste"><div class="b627-satir b627-baslik"><span>Personel</span><span>Bakiye</span></div>${kisiler.map(p=>`<div class="b627-satir"><span>${esc(p.ad)}</span><b class="${p.bakiye_dk<0?'eksi':p.bakiye_dk===0?'sifir':''}">${esc(dkYaz(p.bakiye_dk))}</b></div>`).join('')}</div>`:'<div class="bos">Aktif personel bulunamadı.</div>'}`;
 }
 
 // 6.1.7 — Yetkili bakiye yönetimi. İzin akışı ve mevcut hesaplama değiştirilmez.
@@ -1694,8 +1757,8 @@ function tarihSaatOku(gunId, saatId) {
 }
 
 // Panel yeniden çizilirken (canlı güncelleme) yarım kalan form bozulmasın
-const FORM_ALANLARI = ['mnGunB', 'mnSaatB', 'mnGunS', 'mnSaatS', 'mbGun', 'mbSaat', 'gorevAciklama'];
-const FORM_DETAYLARI = ['mnDetay', 'mbDetay'];
+const FORM_ALANLARI = ['mbGun', 'mbSaat', 'gorevAciklama'];
+const FORM_DETAYLARI = ['mbDetay'];
 function formDurumKaydet() {
   const o = { alan: {}, acik: {}, secim621: document.querySelector('#icapYeni621 .hizli-btn.secili')?.dataset.metin };
   FORM_ALANLARI.forEach(id => { const e = document.getElementById(id); if (e) o.alan[id] = e.value; });
@@ -1726,6 +1789,11 @@ function manuelOzetGuncelle() {
 
 function icapManuelKaydet() { return tekSefer('manuelKaydet', icapManuelKaydetIc); }
 async function icapManuelKaydetIc() {
+  const m = document.getElementById('manuel627'), sahip = mevcutPersonel?.id, kimlik = mevcutPersonel?.auth_user_id;
+  const ayni = () => mevcutPersonel?.id === sahip && mevcutPersonel?.auth_user_id === kimlik && mevcutPersonel?.aktif === true;
+  const halen = () => m?.isConnected && m.dataset.sahip === String(sahip) && manuelKullanabilir627 && ayni();
+  if (!halen()) return toast("Geçmiş icap kaydı şu an kullanılamıyor.");
+  const aciklama = [document.getElementById('mnTur627')?.value || '', (document.getElementById('mnAciklama627')?.value || '').trim()].filter(Boolean).join(' — ');
   const b = tarihSaatOku('mnGunB', 'mnSaatB'), s = tarihSaatOku('mnGunS', 'mnSaatS');
   if (!b || !s) return toast("Başlama ve bitiş saatini seçin.");
   const dk = Math.round((s - b) / 60000);
@@ -1734,18 +1802,20 @@ async function icapManuelKaydetIc() {
 
   // Kendi diğer icap kayıtlarıyla çakışma kontrolü
   const arama = new Date(b.getTime() - 48 * 3600 * 1000).toISOString();
-  const { data: mevcut } = await sb.from('icap_gorevleri').select('baslama_zamani, bitis_zamani, durum').eq('personel_id', mevcutPersonel.id).in('durum', ['aktif', 'onay_bekliyor', 'onaylandi']).gte('baslama_zamani', arama);
+  const { data: mevcut, error: kontrolHata } = await sb.from('icap_gorevleri').select('baslama_zamani, bitis_zamani, durum').eq('personel_id', mevcutPersonel.id).in('durum', ['aktif', 'onay_bekliyor', 'onaylandi']).gte('baslama_zamani', arama);
+  if (!halen()) return;
+  if (kontrolHata) return toast("Kayıt çakışma kontrolü yapılamadı. Tekrar deneyin.");
   const cakisan = (mevcut || []).find(k => {
     const k1 = new Date(k.baslama_zamani), k2 = k.bitis_zamani ? new Date(k.bitis_zamani) : new Date(8640000000000000);
     return b < k2 && s > k1;
   });
   if (cakisan) return toast("Bu saat aralığı mevcut bir icap kaydınızla çakışıyor.");
 
-  const aciklama = (document.getElementById('gorevAciklama')?.value || '').trim();
   const bas = `${tarihYaz(b)} ${saatYaz(b)}`, bit = `${tarihYaz(s)} ${saatYaz(s)}`;
-  if (!confirm(`Manuel icap kaydedilsin mi?\n\nBaşlama: ${bas}\nBitiş: ${bit}\nSüre: ${dkYaz(dk)}`)) return;
+  if (!confirm(`Geçmiş icap kaydedilsin mi?\n\nBaşlama: ${bas}\nBitiş: ${bit}\nSüre: ${dkYaz(dk)}`)) return;
 
   // Er/Şoför icabını vardiya çavuşu, Vardiya Çavuşu icabını Grup Amiri onaylar; yalnız Grup Amiri kendi icabını otomatik onaylar
+  if (!halen()) return;
   const otomatikOnay = mevcutPersonel.rol === 'grup_amiri';
   const { error } = await sb.from('icap_gorevleri').insert([{
     personel_id: mevcutPersonel.id,
@@ -1758,11 +1828,13 @@ async function icapManuelKaydetIc() {
     onaylayan_id: otomatikOnay ? mevcutPersonel.id : null,
     onay_zamani: otomatikOnay ? new Date().toISOString() : null
   }]);
+  if (!ayni()) return;
   if (error) return toast("Manuel icap kaydedilemedi: " + error.message);
+  m.remove();
 
   toast(otomatikOnay ? "Manuel icap kaydedildi." : "Manuel icap onaya gönderildi.", "basari");
   await logEkle("Manuel İcap Girdi", `${bas} → ${bit} (${dkYaz(dk)})`);
-  panelYukle();
+  if (ayni()) panelYukle();
 }
 
 async function manuelBitisOzet(id) {
@@ -3117,6 +3189,9 @@ baglantiDurumu();
       if (error || !data.session) throw error || new Error('Oturum yok');
       if (mevcutPersonel && mevcutPersonel.auth_user_id !== data.user.id) {
         document.getElementById('raporModal')?.remove();
+        document.getElementById('manuel627')?.remove();
+        document.getElementById('bakiyeOzet627')?.remove();
+        manuelKullanabilir627 = false;
         mevcutPersonel = null;
         if (realtimeKanal) await sb.removeChannel(realtimeKanal);
         realtimeKanal = null;
